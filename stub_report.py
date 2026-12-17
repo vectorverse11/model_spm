@@ -176,6 +176,9 @@ def input_rows(inp, r, grade, cg_mode, ecc=None, column=False):
         if ecc.get("euler"):
             eu = ecc["euler"]
             rows.append(("Test", "Effective length factor K", f"{eu['K']:g}"))
+            if eu.get("user"):
+                rows.append(("Test", "I for σ_cr (entered)", f"{eu['I']:,.1f} mm⁴"))
+                rows.append(("Test", "A for σ_cr (entered)", f"{eu['A']:,.2f} mm²"))
     return rows
 
 

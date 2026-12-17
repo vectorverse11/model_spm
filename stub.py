@@ -499,7 +499,8 @@ def run(inp: StubInputs, increment_kN: float) -> Dict:
 # ------------------------------------------------- eccentric load (secant formula)
 
 def eccentric_test(inp: StubInputs, res: Dict, e: float, increment_kN: float,
-                   K: Optional[float] = None) -> Dict:
+                   K: Optional[float] = None, I_user: Optional[float] = None,
+                   A_user: Optional[float] = None) -> Dict:
     """Load applied at eccentricity e (mm) from the CG along the symmetry axis.
 
     Mid-height lateral deflection (pin-ended, secant formula):
@@ -517,12 +518,13 @@ def eccentric_test(inp: StubInputs, res: Dict, e: float, increment_kN: float,
     euler = None
     if K is not None:
         g = res["gross"]
-        A, I, L = g["A"], g["Iy"], res["b"]
+        user = I_user is not None and A_user is not None   # I and A entered by the user
+        A, I, L = (A_user, I_user, res["b"]) if user else (g["A"], g["Iy"], res["b"])
         r = sqrt(I / A)
         slender = K * L / r
         sigma_cr = pi**2 * E / slender**2
         N_cr = sigma_cr * A
-        euler = {"K": K, "L": L, "A": A, "I": I, "r": r, "slender": slender,
+        euler = {"K": K, "L": L, "A": A, "I": I, "r": r, "slender": slender, "user": user,
                  "sigma_cr": sigma_cr, "P_cr": N_cr}
     W, fy = res["eff"]["W_eff"], inp.fy
 
