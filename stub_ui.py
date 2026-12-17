@@ -131,14 +131,23 @@ def render(mode: str = "stub"):
                                               2: "Alternative 2 — clamped platen",
                                               3: "Alternative 3 — CUFSM + DSM (finite strip + "
                                                  "Direct Strength Method)"}[a])
-        st.caption(f"Alt 1: flexural buckling length = {'L' if column else 'b'}, torsional = {'L' if column else 'c'}/2; load position between "
-                   "the gross and net centroid, adjusted for the maximum failure load.  \n"
-                   + ("Alt 2: flexural and torsional buckling lengths = L/2; eccentricity e as entered (0 = concentric).  \n"
-                      if column else
-                      "Alt 2: flexural and torsional buckling lengths = c (full length); eccentricity e as entered (0 = concentric).  \n") +
-                   "Alt 3: finite strip signature curve gives the local (and distortional) buckling "
-                   "stress; Direct Strength Method (AISI S100, with holes) gives the strength; "
-                   f"global lengths = {'L/2' if column else 'c'}; concentric load.")
+        if column:
+            st.caption("All alternatives: flexural and torsional buckling lengths = **K·L** "
+                       "(K from the end conditions below, L = L1 + 2a + 2b).  \n"
+                       "Alt 1: load position between the gross and net centroid, adjusted for the "
+                       "maximum failure load.  \n"
+                       "Alt 2: eccentricity e as entered (0 = concentric).  \n"
+                       "Alt 3: finite strip signature curve gives the local (and distortional) "
+                       "buckling stress; Direct Strength Method (AISI S100, with holes) gives the "
+                       "strength; concentric load.")
+        else:
+            st.caption("Alt 1: flexural buckling length = b, torsional = c/2; load position between "
+                       "the gross and net centroid, adjusted for the maximum failure load.  \n"
+                       "Alt 2: flexural and torsional buckling lengths = c (full length); "
+                       "eccentricity e as entered (0 = concentric).  \n"
+                       "Alt 3: finite strip signature curve gives the local (and distortional) buckling "
+                       "stress; Direct Strength Method (AISI S100, with holes) gives the strength; "
+                       "global lengths = c; concentric load.")
         dist = False
         if alt == 3:
             dist = st.checkbox("Include distortional buckling in the strength (DSM P_nd)",
@@ -189,13 +198,16 @@ def render(mode: str = "stub"):
                         + row.format("", "<span style='color:#5a6470'>Translation</span>",
                                      "<span style='color:#5a6470'>Rotation</span>")
                         + row.format("One end", t1, r1) + row.format("Other end", t2, r2) +
-                        f"</table><div style='font-size:0.85rem'>{L_txt}</div></div>",
+                        f"</table><div style='font-size:0.85rem'>{L_txt}</div>"
+                        "<div style='font-size:0.78rem;color:#5a6470;margin-top:4px'>Buckling lengths "
+                        "L_F = L_T = K·L → N_cr → λ̄ → χ → N_b,Rd</div></div>",
                         unsafe_allow_html=True)
             else:
                 K = st.number_input("Effective length factor K (Euler: σ_cr = π²E / (K·L/r)²)",
                                     min_value=0.01, value=0.5, key=f"{P}_K", format="%.2f",
-                                    help="Used for the eccentric load. K = 0.5 matches the L/2 "
-                                         "buckling length (both ends fixed); 1.0 = pinned ends.")
+                                    help="Buckling lengths L_F = L_T = K·L (sets N_b,Rd) and the "
+                                         "Euler P_cr for the eccentric load. 0.5 = ideal fixed "
+                                         "ends; 1.0 = pinned ends.")
         least = num("Dial gauge least count (mm/div)", f"{P}_least", fmt="%.4f")
         inc = num("Load increment per step (kN)", f"{P}_inc", fmt="%.3f")
 
@@ -210,7 +222,7 @@ def render(mode: str = "stub"):
                              n_fl=int(n_fl), d_fl=d_fl, c=c, cap_L=cap_L, cap_W=cap_W, cap_t=cap_t,
                              base_L=base_L, base_W=base_W, base_t=base_t, fy=fy, gamma_M0=gamma,
                              alternative=alt, least_count=least, distortional=dist, cg_x=cg_x, e_alt2=e_alt2,
-                             half_length=column)
+                             half_length=column, K_eff=K if column else None)
             try:
                 with st.spinner("Running the virtual test" +
                                 (" (finite strip analysis)…" if alt == 3 else "…")):
@@ -389,7 +401,7 @@ def render(mode: str = "stub"):
 
     st.markdown("**4 · Buckling of the stub (EN 1993-1-1 §6.3.1, EN 1993-1-3 §6.2.3)**")
     calc(f"""
-    * Buckling lengths (Alternative {inp.alternative}): flexural L_F = **{cr['L_F']:g} mm**,
+    * Buckling lengths (Alternative {inp.alternative}{f", K = {inp.K_eff:g}: L_F = L_T = K·L = {inp.K_eff:g} × {r['b']:g}" if inp.K_eff else ""}): flexural L_F = **{cr['L_F']:g} mm**,
       torsional L_T = **{cr['L_T']:g} mm** ({'L' if column else 'b'} = {r['b']:g} mm, {CL} = {inp.c:g} mm)
     * N_cr,x = π²·E·I_x / L_F² = **{cr['N_cr_x'] / 1000:,.1f} kN** · N_cr,y = π²·E·I_y / L_F² =
       **{cr['N_cr_y'] / 1000:,.1f} kN**
