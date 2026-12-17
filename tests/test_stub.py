@@ -188,3 +188,16 @@ def test_effective_length_factor_table():
     assert K == [2.0, 2.0, 1.0, 1.2, 0.8, 0.65]                      # IS 800 Table 11
     assert k_factor.label(5) == "Restrained, Restrained   —   Restrained, Restrained"
     assert k_factor.schematic(0) is not None
+
+
+def test_column_K_sets_buckling_length_and_N_b_Rd():
+    i_half = inp(alternative=2, c=1029, half_length=True)
+    i_k05 = inp(alternative=2, c=1029, half_length=True, K_eff=0.5)
+    i_k10 = inp(alternative=2, c=1029, half_length=True, K_eff=1.0)
+    r_half, r05, r10 = run(i_half, 5.0), run(i_k05, 5.0), run(i_k10, 5.0)
+    L = r05["b"]
+    assert r05["cr"]["L_F"] == r05["cr"]["L_T"] == pytest.approx(0.5 * L)
+    assert r05["N_b_Rd"] == pytest.approx(r_half["N_b_Rd"])          # K = 0.5 ≡ old L/2 rule
+    assert r10["cr"]["L_F"] == pytest.approx(L) and r10["N_b_Rd"] < r05["N_b_Rd"]
+    r1 = run(inp(alternative=1, c=1029, half_length=True, K_eff=0.65), 5.0)
+    assert r1["cr"]["L_F"] == r1["cr"]["L_T"] == pytest.approx(0.65 * L)

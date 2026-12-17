@@ -26,6 +26,7 @@ flexural and torsional-flexural buckling of the stub.
        N_cr from flexural (L_F) and torsional / torsional-flexural (L_T) buckling
            Alternative 1: L_F = b (between bearings),  L_T = c/2
            Alternative 2: L_F = L_T = c (full cold-formed length; the c/2 rule is not used)
+           Column Buckling Test with K: L_F = L_T = K·L, L = L1 + 2a + 2b (all alternatives)
        lambda_bar = sqrt(A_eff f_y / N_cr),  chi from buckling curve b (alpha = 0.34),
        chi = 1 when lambda_bar <= 0.2
        Alternative 1 (ball bearings): load position between the gross and the net centroid;
@@ -89,6 +90,7 @@ class StubInputs:
     cg_x: Optional[float] = None  # user CG (mm from web centreline); None = standard formula
     e_alt2: Optional[float] = None  # Alternative 2: eccentricity e (mm) entered by the user; None/0 = concentric
     half_length: bool = False     # Column Buckling Test: buckling lengths from L/2 (L = b)
+    K_eff: Optional[float] = None  # Column Buckling Test: effective length factor, L_F = L_T = K·L
 
 
 # ------------------------------------------------------------------ geometry
@@ -256,7 +258,9 @@ def chi_of(lam_bar: float) -> float:
 def critical_loads(inp: StubInputs) -> Dict[str, float]:
     g = gross_properties(inp)
     b = buckling_length_b(inp)
-    if inp.half_length:                               # column buckling test, L = L1 + 2a + 2b
+    if inp.half_length and inp.K_eff:                 # column buckling test: K·L from the end conditions
+        L_F = L_T = inp.K_eff * b
+    elif inp.half_length:                             # column buckling test, L = L1 + 2a + 2b
         L_F, L_T = (b, b / 2.0) if inp.alternative == 1 else (b / 2.0, b / 2.0)
     elif inp.alternative == 1:
         L_F, L_T = b, inp.c / 2.0
