@@ -166,42 +166,60 @@ def render(mode: str = "stub"):
                                   "eccentric load curve", min_value=0.0, value=0.0,
                                   key=f"{P}_ecc", format="%.2f")
             if alt in (1, 2):                         # K from the end conditions (IS 800 Table 11)
+                n_k = len(k_factor.END_CONDITIONS)
                 k_i = st.selectbox("Effective length factor K — end conditions of the column "
                                    "(Euler: σ_cr = π²E / (K·L/r)²)",
-                                   range(len(k_factor.END_CONDITIONS)), index=5,
-                                   format_func=k_factor.label, key=f"{P}_Kend",
+                                   list(range(n_k)) + [-1], index=5,
+                                   format_func=lambda i: ("Customize K — enter your own value"
+                                                          if i < 0 else k_factor.label(i)),
+                                   key=f"{P}_Kend",
                                    help="Each option: one end (translation, rotation) — other "
                                         "end (translation, rotation). K follows IS 800 : 2007, "
                                         "Table 11.")
                 st.caption("Option format: **one end** (translation, rotation) — "
                            "**other end** (translation, rotation)")
-                K = k_factor.k_value(k_i)
-                t1, r1, t2, r2 = k_factor.END_CONDITIONS[k_i][:4]
+                if k_i < 0:
+                    K = num("Custom effective length factor K", f"{P}_Kcustom", fmt="%.3f")
+                else:
+                    K = k_factor.k_value(k_i)
+                    t1, r1, t2, r2 = k_factor.END_CONDITIONS[k_i][:4]
                 L_txt = (f"K·L = {K:g} × {c + 2 * cap_t + 2 * base_t:g} = "
                          f"<b>{K * (c + 2 * cap_t + 2 * base_t):,.1f} mm</b>"
-                         if c and cap_t and base_t else f"Effective length = {K:g} L")
-                kc = st.columns([1, 2.2])
-                with kc[0]:
-                    fig_k = k_factor.schematic(k_i)
-                    st.pyplot(fig_k, width="content")
-                    plt.close(fig_k)
-                with kc[1]:
-                    td = "<td style='border:none;padding:3px 14px 3px 0;{}'>{}</td>"
-                    row = ("<tr style='border:none'>" + td.format("color:#5a6470", "{}")
-                           + td.format("", "{}") + td.format("", "{}") + "</tr>")
+                         if K and c and cap_t and base_t else
+                         f"Effective length = {K:g} L" if K else "")
+                note = ("<div style='font-size:0.78rem;color:#5a6470;margin-top:4px'>Buckling "
+                        "lengths L_F = L_T = K·L → N_cr → λ̄ → χ → N_b,Rd</div>")
+                if k_i < 0 and K:
                     st.markdown(
                         "<div style='border:1px solid #d5dbe3;border-radius:10px;padding:14px 18px;"
                         "background:#f7f9fc;margin-top:6px'>"
-                        "<div style='font-size:0.8rem;color:#5a6470'>Effective length factor</div>"
+                        "<div style='font-size:0.8rem;color:#5a6470'>Effective length factor "
+                        "(custom value)</div>"
                         f"<div style='font-size:2.1rem;font-weight:700;color:#1f4e79'>K = {K:g}</div>"
-                        "<table style='font-size:0.85rem;margin:6px 0;border:none;border-collapse:collapse'>"
-                        + row.format("", "<span style='color:#5a6470'>Translation</span>",
-                                     "<span style='color:#5a6470'>Rotation</span>")
-                        + row.format("One end", t1, r1) + row.format("Other end", t2, r2) +
-                        f"</table><div style='font-size:0.85rem'>{L_txt}</div>"
-                        "<div style='font-size:0.78rem;color:#5a6470;margin-top:4px'>Buckling lengths "
-                        "L_F = L_T = K·L → N_cr → λ̄ → χ → N_b,Rd</div></div>",
+                        f"<div style='font-size:0.85rem'>{L_txt}</div>{note}</div>",
                         unsafe_allow_html=True)
+                kc = st.columns([1, 2.2]) if k_i >= 0 else None
+                if kc:
+                    with kc[0]:
+                        fig_k = k_factor.schematic(k_i)
+                        st.pyplot(fig_k, width="content")
+                        plt.close(fig_k)
+                    with kc[1]:
+                        td = "<td style='border:none;padding:3px 14px 3px 0;{}'>{}</td>"
+                        row = ("<tr style='border:none'>" + td.format("color:#5a6470", "{}")
+                               + td.format("", "{}") + td.format("", "{}") + "</tr>")
+                        st.markdown(
+                            "<div style='border:1px solid #d5dbe3;border-radius:10px;"
+                            "padding:14px 18px;background:#f7f9fc;margin-top:6px'>"
+                            "<div style='font-size:0.8rem;color:#5a6470'>Effective length factor</div>"
+                            f"<div style='font-size:2.1rem;font-weight:700;color:#1f4e79'>K = {K:g}</div>"
+                            "<table style='font-size:0.85rem;margin:6px 0;border:none;"
+                            "border-collapse:collapse'>"
+                            + row.format("", "<span style='color:#5a6470'>Translation</span>",
+                                         "<span style='color:#5a6470'>Rotation</span>")
+                            + row.format("One end", t1, r1) + row.format("Other end", t2, r2) +
+                            f"</table><div style='font-size:0.85rem'>{L_txt}</div>{note}</div>",
+                            unsafe_allow_html=True)
             else:
                 K = st.number_input("Effective length factor K (Euler: σ_cr = π²E / (K·L/r)²)",
                                     min_value=0.01, value=0.5, key=f"{P}_K", format="%.2f",
@@ -209,11 +227,13 @@ def render(mode: str = "stub"):
                                          "Euler P_cr for the eccentric load. 0.5 = ideal fixed "
                                          "ends; 1.0 = pinned ends.")
             # ---- I and A for the Euler critical stress σ_cr ----
-            ia_mode = st.radio("I and A for σ_cr = π²E / (K·L/r)², r = √(I/A)",
+            ia_mode = st.radio("I and A for σ_cr = π²E / (K·L/r)², r = √(I/A), and N_b,Rd",
                                ["Calculate from the section", "Enter I and A"],
                                key=f"{P}_IAmode", horizontal=True,
                                help="Calculate: gross area A and minor-axis I_y of the section. "
-                                    "Enter: your own values.")
+                                    "Enter: your own I (used as I_y) and A. They replace I_y and "
+                                    "A in N_cr,y = π²E·I/L_F², i_0² = (I_x + I)/A + x_0² and the "
+                                    "Euler σ_cr, so they change N_cr → λ̄ → χ → N_b,Rd.")
             I_u = A_u = None
             if ia_mode == "Enter I and A":
                 ia = st.columns(2)
@@ -245,7 +265,8 @@ def render(mode: str = "stub"):
                              n_fl=int(n_fl), d_fl=d_fl, c=c, cap_L=cap_L, cap_W=cap_W, cap_t=cap_t,
                              base_L=base_L, base_W=base_W, base_t=base_t, fy=fy, gamma_M0=gamma,
                              alternative=alt, least_count=least, distortional=dist, cg_x=cg_x, e_alt2=e_alt2,
-                             half_length=column, K_eff=K if column else None)
+                             half_length=column, K_eff=K if column else None,
+                             I_user=I_u, A_user=A_u)
             try:
                 with st.spinner("Running the virtual test" +
                                 (" (finite strip analysis)…" if alt == 3 else "…")):
@@ -429,9 +450,12 @@ def render(mode: str = "stub"):
     calc(f"""
     * Buckling lengths (Alternative {inp.alternative}{f", K = {inp.K_eff:g}: L_F = L_T = K·L = {inp.K_eff:g} × {r['b']:g}" if inp.K_eff else ""}): flexural L_F = **{cr['L_F']:g} mm**,
       torsional L_T = **{cr['L_T']:g} mm** ({'L' if column else 'b'} = {r['b']:g} mm, {CL} = {inp.c:g} mm)
-    * N_cr,x = π²·E·I_x / L_F² = **{cr['N_cr_x'] / 1000:,.1f} kN** · N_cr,y = π²·E·I_y / L_F² =
-      **{cr['N_cr_y'] / 1000:,.1f} kN**
-    * N_cr,T = (G·J + π²·E·I_w / L_T²) / i_0² = **{cr['N_cr_T'] / 1000:,.1f} kN** ·
+    * N_cr,x = π²·E·I_x / L_F² = **{cr['N_cr_x'] / 1000:,.1f} kN** · N_cr,y = π²·E·{'I' if cr['user_IA'] else 'I_y'} / L_F² =
+      {'π² × 210,000 × ' + format(cr['I_y'], ',.1f') + ' / ' + format(cr['L_F'], 'g') + '² = ' if cr['user_IA'] else ''}**{cr['N_cr_y'] / 1000:,.1f} kN**
+    """ + (f"""* I and A entered by the user: I = {cr['I_y']:,.1f} mm⁴ (used as I_y), A = {cr['A']:,.2f} mm² →
+      i_0² = (I_x + I)/A + x_0² = ({g['Ix']:,.0f} + {cr['I_y']:,.1f}) / {cr['A']:,.2f} + {g['x0']:.2f}² =
+      **{cr['i0_sq']:.2f} mm²**
+    """ if cr['user_IA'] else "") + f"""* N_cr,T = (G·J + π²·E·I_w / L_T²) / i_0² = **{cr['N_cr_T'] / 1000:,.1f} kN** ·
       lowest root of the torsional-flexural equation = **{cr['N_cr_TF'] / 1000:,.1f} kN**
     """ + ("" if dsm else f"""* λ̄ = √(A_eff·f_y / N_cr) = √({eff['A_eff']:.2f} × {inp.fy:g} / {cr['N_cr']:,.0f}) =
       **{r['lambda_bar']:.4f}** → χ = **{r['chi']:.4f}** (curve b, α = {ALPHA_B};

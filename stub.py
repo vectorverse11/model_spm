@@ -91,6 +91,8 @@ class StubInputs:
     e_alt2: Optional[float] = None  # Alternative 2: eccentricity e (mm) entered by the user; None/0 = concentric
     half_length: bool = False     # Column Buckling Test: buckling lengths from L/2 (L = b)
     K_eff: Optional[float] = None  # Column Buckling Test: effective length factor, L_F = L_T = K·L
+    I_user: Optional[float] = None  # Column Buckling Test: I (mm^4) entered by the user, used as I_y
+    A_user: Optional[float] = None  # Column Buckling Test: A (mm^2) entered by the user, gross area
 
 
 # ------------------------------------------------------------------ geometry
@@ -266,17 +268,21 @@ def critical_loads(inp: StubInputs) -> Dict[str, float]:
         L_F, L_T = b, inp.c / 2.0
     else:                                             # stub column test: c
         L_F, L_T = inp.c, inp.c
+    user = bool(inp.I_user and inp.A_user)            # I and A entered by the user
+    Iy, A = (inp.I_user, inp.A_user) if user else (g["Iy"], g["A"])
+    x0, y0 = g["x0"], g["y0"]
+    r2 = (g["Ix"] + Iy) / A + x0**2 + y0**2           # i0² = (I_x + I_y)/A + x0² + y0²
     Nx = pi**2 * E * g["Ix"] / L_F**2                 # bending about x (symmetry axis)
-    Ny = pi**2 * E * g["Iy"] / L_F**2                 # bending about y (parallel to web)
-    NT = (G * g["J"] + pi**2 * E * g["Iw"] / L_T**2) / g["i0_sq"]
-    x0, y0, r2 = g["x0"], g["y0"], g["i0_sq"]
+    Ny = pi**2 * E * Iy / L_F**2                      # bending about y (parallel to web)
+    NT = (G * g["J"] + pi**2 * E * g["Iw"] / L_T**2) / r2
     # r0^2 (N-Nx)(N-Ny)(N-NT) - N^2 y0^2 (N-Nx) - N^2 x0^2 (N-Ny) = 0
     p = np.poly1d([1, -Nx]) * np.poly1d([1, -Ny]) * np.poly1d([1, -NT]) * r2 \
         - np.poly1d([1, 0, 0]) * y0**2 * np.poly1d([1, -Nx]) \
         - np.poly1d([1, 0, 0]) * x0**2 * np.poly1d([1, -Ny])
     roots = [r.real for r in p.r if abs(r.imag) < 1e-6 * max(1.0, abs(r)) and r.real > 0]
     NTF = min(roots)
-    return {"L_F": L_F, "L_T": L_T, "N_cr_x": float(Nx), "N_cr_y": float(Ny),
+    return {"L_F": L_F, "L_T": L_T, "I_y": float(Iy), "A": float(A), "i0_sq": float(r2),
+            "user_IA": user, "N_cr_x": float(Nx), "N_cr_y": float(Ny),
             "N_cr_T": float(NT), "N_cr_TF": float(NTF), "N_cr": float(min(Nx, Ny, NTF))}
 
 

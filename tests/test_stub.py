@@ -215,3 +215,17 @@ def test_euler_sigma_cr_from_user_I_and_A():
     assert eu["sigma_cr"] == pytest.approx(pi**2 * E / (0.65 * r["b"] / rad) ** 2)
     assert eu["P_cr"] == pytest.approx(eu["sigma_cr"] * 600.0)
     assert not eccentric_test(i, r, 0.0, 5.0, K=0.65)["euler"]["user"]
+
+
+def test_user_I_and_A_change_N_cr_and_N_b_Rd():
+    from math import pi
+    base = dict(alternative=2, c=1029, half_length=True, K_eff=1.0)
+    r0 = run(inp(**base), 5.0)
+    g = r0["gross"]
+    same = run(inp(**base, I_user=g["Iy"], A_user=g["A"]), 5.0)      # same values → same result
+    assert same["N_b_Rd"] == pytest.approx(r0["N_b_Rd"])
+    r = run(inp(**base, I_user=0.2 * g["Iy"], A_user=g["A"]), 5.0)     # flexural now governs
+    cr = r["cr"]
+    assert cr["user_IA"] and cr["N_cr_y"] == pytest.approx(pi**2 * E * 0.2 * g["Iy"] / cr["L_F"]**2)
+    assert cr["i0_sq"] == pytest.approx((g["Ix"] + 0.2 * g["Iy"]) / g["A"] + g["x0"]**2)
+    assert cr["N_cr"] == pytest.approx(cr["N_cr_y"]) and r["N_b_Rd"] < r0["N_b_Rd"]
