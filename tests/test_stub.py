@@ -201,3 +201,17 @@ def test_column_K_sets_buckling_length_and_N_b_Rd():
     assert r10["cr"]["L_F"] == pytest.approx(L) and r10["N_b_Rd"] < r05["N_b_Rd"]
     r1 = run(inp(alternative=1, c=1029, half_length=True, K_eff=0.65), 5.0)
     assert r1["cr"]["L_F"] == r1["cr"]["L_T"] == pytest.approx(0.65 * L)
+
+
+def test_euler_sigma_cr_from_user_I_and_A():
+    from math import pi, sqrt
+    from stub import eccentric_test
+    i = inp(alternative=2, c=1029, half_length=True, K_eff=0.65)
+    r = run(i, 5.0)
+    ec = eccentric_test(i, r, 0.0, 5.0, K=0.65, I_user=500000.0, A_user=600.0)
+    eu = ec["euler"]
+    rad = sqrt(500000.0 / 600.0)
+    assert eu["user"] and eu["r"] == pytest.approx(rad)
+    assert eu["sigma_cr"] == pytest.approx(pi**2 * E / (0.65 * r["b"] / rad) ** 2)
+    assert eu["P_cr"] == pytest.approx(eu["sigma_cr"] * 600.0)
+    assert not eccentric_test(i, r, 0.0, 5.0, K=0.65)["euler"]["user"]

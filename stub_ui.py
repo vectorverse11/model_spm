@@ -154,7 +154,7 @@ def render(mode: str = "stub"):
                                key=f"{P}_dist",
                                help="EN 15512 says the stub column test is not used to observe "
                                     "distortional buckling. Tick to let DSM P_nd govern if lower.")
-        ecc, K, e_alt2 = None, None, None
+        ecc, K, e_alt2, I_u, A_u = None, None, None, None, None
         if alt == 2:
             e_alt2 = st.number_input("Eccentricity e of the load (mm) — Alternative 2 "
                                      "(0 = concentric)", value=0.0, key=f"{P}_ealt2",
@@ -208,6 +208,29 @@ def render(mode: str = "stub"):
                                     help="Buckling lengths L_F = L_T = K·L (sets N_b,Rd) and the "
                                          "Euler P_cr for the eccentric load. 0.5 = ideal fixed "
                                          "ends; 1.0 = pinned ends.")
+            # ---- I and A for the Euler critical stress σ_cr ----
+            ia_mode = st.radio("I and A for σ_cr = π²E / (K·L/r)², r = √(I/A)",
+                               ["Calculate from the section", "Enter I and A"],
+                               key=f"{P}_IAmode", horizontal=True,
+                               help="Calculate: gross area A and minor-axis I_y of the section. "
+                                    "Enter: your own values.")
+            I_u = A_u = None
+            if ia_mode == "Enter I and A":
+                ia = st.columns(2)
+                with ia[0]:
+                    I_u = num("Moment of inertia I (mm⁴)", f"{P}_Iu", fmt="%.1f")
+                with ia[1]:
+                    A_u = num("Cross-section area A (mm²)", f"{P}_Au", fmt="%.2f")
+                if I_u and A_u and K and c and cap_t and base_t:
+                    L_ = c + 2 * cap_t + 2 * base_t
+                    r_ = (I_u / A_u) ** 0.5
+                    sl_ = K * L_ / r_
+                    sg_ = np.pi**2 * E / sl_**2
+                    st.markdown(
+                        f"r = √({I_u:,.1f} / {A_u:,.2f}) = **{r_:.3f} mm** · "
+                        f"K·L/r = {K:g} × {L_:g} / {r_:.3f} = **{sl_:.2f}**  \n"
+                        f"σ_cr = π² × {E:,.0f} / {sl_:.2f}² = **{sg_:,.2f} N/mm²** · "
+                        f"P_cr = σ_cr × A = **{sg_ * A_u / 1000:,.2f} kN**")
         least = num("Dial gauge least count (mm/div)", f"{P}_least", fmt="%.4f")
         inc = num("Load increment per step (kN)", f"{P}_inc", fmt="%.3f")
 
@@ -227,7 +250,8 @@ def render(mode: str = "stub"):
                 with st.spinner("Running the virtual test" +
                                 (" (finite strip analysis)…" if alt == 3 else "…")):
                     res = run(inp, inc)
-                    ecc_res = (eccentric_test(inp, res, ecc, inc, K=K) if ecc is not None
+                    ecc_res = (eccentric_test(inp, res, ecc, inc, K=K, I_user=I_u, A_user=A_u)
+                               if ecc is not None
                                else None)
                 st.session_state[RES] = {
                     "res": res, "inp": inp, "inc": inc, "ecc": ecc_res, "client": client,
@@ -306,6 +330,8 @@ def render(mode: str = "stub"):
             if eu:
                 calc(f"""
         * **Euler equation** (effective length factor K): σ_cr = P_cr / A = π²·E / (K·L / r)²
+        * I and A {'entered by the user' if eu.get('user') else 'from the section (gross A, minor-axis I_y)'}:
+          I = {eu['I']:,.1f} mm⁴ · A = {eu['A']:,.2f} mm²
         * r = √(I / A) = √({eu['I']:,.0f} / {eu['A']:.2f}) = **{eu['r']:.3f} mm** ·
           K·L / r = {eu['K']:g} × {eu['L']:g} / {eu['r']:.3f} = **{eu['slender']:.2f}**
         * σ_cr = π² × {E:,.0f} / {eu['slender']:.2f}² = **{eu['sigma_cr']:,.2f} N/mm²** →
