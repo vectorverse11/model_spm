@@ -12,6 +12,7 @@ import pandas as pd
 import streamlit as st
 
 import catalog
+import k_factor
 from stub import E, G, NU, ALPHA_B, StubInputs, eccentric_test, run
 from stub_report import axial_figure, build_report, section_figure
 
@@ -132,9 +133,9 @@ def render(mode: str = "stub"):
                                                  "Direct Strength Method)"}[a])
         st.caption(f"Alt 1: flexural buckling length = {'L' if column else 'b'}, torsional = {'L' if column else 'c'}/2; load position between "
                    "the gross and net centroid, adjusted for the maximum failure load.  \n"
-                   + ("Alt 2: flexural and torsional buckling lengths = L/2; concentric load.  \n"
+                   + ("Alt 2: flexural and torsional buckling lengths = L/2; eccentricity e as entered (0 = concentric).  \n"
                       if column else
-                      "Alt 2: flexural and torsional buckling lengths = c (full length); concentric load.  \n") +
+                      "Alt 2: flexural and torsional buckling lengths = c (full length); eccentricity e as entered (0 = concentric).  \n") +
                    "Alt 3: finite strip signature curve gives the local (and distortional) buckling "
                    "stress; Direct Strength Method (AISI S100, with holes) gives the strength; "
                    f"global lengths = {'L/2' if column else 'c'}; concentric load.")
@@ -144,15 +145,57 @@ def render(mode: str = "stub"):
                                key=f"{P}_dist",
                                help="EN 15512 says the stub column test is not used to observe "
                                     "distortional buckling. Tick to let DSM P_nd govern if lower.")
-        ecc, K = None, None
+        ecc, K, e_alt2 = None, None, None
+        if alt == 2:
+            e_alt2 = st.number_input("Eccentricity e of the load (mm) — Alternative 2 "
+                                     "(0 = concentric)", value=0.0, key=f"{P}_ealt2",
+                                     format="%.3f",
+                                     help="Measured or chosen eccentricity of the platen load. "
+                                          "N_u = 1 / (1/N_c + |e| / (W_eff·f_y)).")
         if column:                                    # eccentric load: Column Buckling Test only
             ecc = st.number_input("Eccentricity e of the load from the CG (mm) — for the "
                                   "eccentric load curve", min_value=0.0, value=0.0,
                                   key=f"{P}_ecc", format="%.2f")
-            K = st.number_input("Effective length factor K (Euler: σ_cr = π²E / (K·L/r)²)",
-                                min_value=0.01, value=0.5, key=f"{P}_K", format="%.2f",
-                                help="Used for the eccentric load. K = 0.5 matches the L/2 "
-                                     "buckling length (both ends fixed); 1.0 = pinned ends.")
+            if alt in (1, 2):                         # K from the end conditions (IS 800 Table 11)
+                k_i = st.selectbox("Effective length factor K — end conditions of the column "
+                                   "(Euler: σ_cr = π²E / (K·L/r)²)",
+                                   range(len(k_factor.END_CONDITIONS)), index=5,
+                                   format_func=k_factor.label, key=f"{P}_Kend",
+                                   help="Each option: one end (translation, rotation) — other "
+                                        "end (translation, rotation). K follows IS 800 : 2007, "
+                                        "Table 11.")
+                st.caption("Option format: **one end** (translation, rotation) — "
+                           "**other end** (translation, rotation)")
+                K = k_factor.k_value(k_i)
+                t1, r1, t2, r2 = k_factor.END_CONDITIONS[k_i][:4]
+                L_txt = (f"K·L = {K:g} × {c + 2 * cap_t + 2 * base_t:g} = "
+                         f"<b>{K * (c + 2 * cap_t + 2 * base_t):,.1f} mm</b>"
+                         if c and cap_t and base_t else f"Effective length = {K:g} L")
+                kc = st.columns([1, 2.2])
+                with kc[0]:
+                    fig_k = k_factor.schematic(k_i)
+                    st.pyplot(fig_k, width="content")
+                    plt.close(fig_k)
+                with kc[1]:
+                    td = "<td style='border:none;padding:3px 14px 3px 0;{}'>{}</td>"
+                    row = ("<tr style='border:none'>" + td.format("color:#5a6470", "{}")
+                           + td.format("", "{}") + td.format("", "{}") + "</tr>")
+                    st.markdown(
+                        "<div style='border:1px solid #d5dbe3;border-radius:10px;padding:14px 18px;"
+                        "background:#f7f9fc;margin-top:6px'>"
+                        "<div style='font-size:0.8rem;color:#5a6470'>Effective length factor</div>"
+                        f"<div style='font-size:2.1rem;font-weight:700;color:#1f4e79'>K = {K:g}</div>"
+                        "<table style='font-size:0.85rem;margin:6px 0;border:none;border-collapse:collapse'>"
+                        + row.format("", "<span style='color:#5a6470'>Translation</span>",
+                                     "<span style='color:#5a6470'>Rotation</span>")
+                        + row.format("One end", t1, r1) + row.format("Other end", t2, r2) +
+                        f"</table><div style='font-size:0.85rem'>{L_txt}</div></div>",
+                        unsafe_allow_html=True)
+            else:
+                K = st.number_input("Effective length factor K (Euler: σ_cr = π²E / (K·L/r)²)",
+                                    min_value=0.01, value=0.5, key=f"{P}_K", format="%.2f",
+                                    help="Used for the eccentric load. K = 0.5 matches the L/2 "
+                                         "buckling length (both ends fixed); 1.0 = pinned ends.")
         least = num("Dial gauge least count (mm/div)", f"{P}_least", fmt="%.4f")
         inc = num("Load increment per step (kN)", f"{P}_inc", fmt="%.3f")
 
@@ -166,7 +209,7 @@ def render(mode: str = "stub"):
             inp = StubInputs(W=W, D=D, t=t, lip=lip, pitch=pitch, n_web=int(n_web), d_web=d_web,
                              n_fl=int(n_fl), d_fl=d_fl, c=c, cap_L=cap_L, cap_W=cap_W, cap_t=cap_t,
                              base_L=base_L, base_W=base_W, base_t=base_t, fy=fy, gamma_M0=gamma,
-                             alternative=alt, least_count=least, distortional=dist, cg_x=cg_x,
+                             alternative=alt, least_count=least, distortional=dist, cg_x=cg_x, e_alt2=e_alt2,
                              half_length=column)
             try:
                 with st.spinner("Running the virtual test" +
@@ -387,7 +430,12 @@ def render(mode: str = "stub"):
       ({eff['W_eff']:,.1f} × {inp.fy:g})) = **{r['N_u'] / 1000:.2f} kN**
     """)
     else:
-        calc(f"* Concentric load (platen clamped): N_u = N_c = **{r['N_u'] / 1000:.2f} kN**")
+        calc(f"""
+    * Platen clamped: eccentricity e = **{r['e']:.3f} mm** (entered; CG line x_CG = {r['x_cg']:.3f} mm
+      is reported only)
+    * N_u = 1 / (1/N_c + |e| / (W_eff·f_y)) = 1 / (1/{r['N_c']:,.0f} + {abs(r['e']):.3f} /
+      ({eff['W_eff']:,.1f} × {inp.fy:g})) = **{r['N_u'] / 1000:.2f} kN**
+    """)
     if dsm:
         calc(f"* Proof load = 0.776² × σ_crl × A_net (where the DSM local curve starts to drop) = "
              f"**{r['N_proof'] / 1000:.2f} kN**")

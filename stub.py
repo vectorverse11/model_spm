@@ -31,7 +31,9 @@ flexural and torsional-flexural buckling of the stub.
        Alternative 1 (ball bearings): load position between the gross and the net centroid;
            e = x_load - x_eff,  N_u = 1 / (1/(chi A_eff f_y) + |e| / (W_eff f_y)).
            The position is swept to give the maximum failure load.
-       Alternative 2 (clamped platen): concentric, N_u = chi A_eff f_y.
+       Alternative 2 (clamped platen): eccentricity e entered by the user;
+           (default e = 0, concentric: N_u = chi A_eff f_y); the CG only sets the load line.
+           N_u = 1 / (1/(chi A_eff f_y) + |e| / (W_eff f_y)).
        Alternative 3 (CUFSM + DSM): finite strip signature curve -> sigma_crl (and sigma_crd);
            Direct Strength Method (AISI S100) with net-section caps:
            P_ne (global, L = c), P_nl (local), P_nd (distortional, optional);
@@ -85,6 +87,7 @@ class StubInputs:
     least_count: float  # dial gauge, mm per division
     distortional: bool = False  # Alternative 3: include DSM distortional strength
     cg_x: Optional[float] = None  # user CG (mm from web centreline); None = standard formula
+    e_alt2: Optional[float] = None  # Alternative 2: eccentricity e (mm) entered by the user; None/0 = concentric
     half_length: bool = False     # Column Buckling Test: buckling lengths from L/2 (L = b)
 
 
@@ -390,7 +393,13 @@ def failure_load(inp: StubInputs) -> Dict:
                 best = (N_u, f, x_load, e)
         N_u, f, x_load, e = best
     else:
-        N_u, f, x_load, e = N_c, None, x_cg, 0.0
+        # Alternative 2 (clamped platen): the eccentricity e is a user input (measured / chosen),
+        # not derived.  The CG only sets the load line reported (x_load).  e = 0 gives
+        # chi A_eff f_y; otherwise the same interaction formula as Alternative 1 applies.
+        x_load = x_cg
+        e = 0.0 if inp.e_alt2 is None else float(inp.e_alt2)
+        N_u = 1.0 / (1.0 / N_c + abs(e) / (eff["W_eff"] * inp.fy))
+        f = None
     return {"N_u": N_u, "N_c": N_c, "chi": chi, "lambda_bar": lam_bar, "eff": eff,
             "cr": cr, "load_fraction": f, "x_load": x_load, "e": e,
             "x_gross": g["xc"], "x_cg": x_cg, "cg_custom": inp.cg_x is not None,
