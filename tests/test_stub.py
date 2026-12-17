@@ -166,3 +166,25 @@ def test_eccentric_effect_at_N_b_Rd():
     assert nb["U"] == pytest.approx(Nb / ec["N_c"] + nb["M_max"] / (ec["W_eff"] * 350))
     assert ec["N_ue_d"] == pytest.approx(ec["N_ue"] / i.gamma_M0)
     assert eccentric_test(i, r, 0.0, 5.0, K=0.5)["at_Nb"]["M_max"] == 0
+
+
+def test_alt2_user_eccentricity_reduces_failure_load():
+    r0 = run(inp(alternative=2), 1.0)
+    assert r0["e"] == 0 and r0["N_u"] == pytest.approx(r0["N_c"])
+    r = run(inp(alternative=2, e_alt2=4.0), 1.0)
+    expect = 1 / (1 / r["N_c"] + 4.0 / (r["eff"]["W_eff"] * 350))
+    assert r["e"] == 4.0 and r["N_u"] == pytest.approx(expect) and r["N_u"] < r0["N_u"]
+
+
+def test_alt2_cg_does_not_change_result_when_e_is_given():
+    a = run(inp(alternative=2, e_alt2=3.0), 1.0)
+    b = run(inp(alternative=2, e_alt2=3.0, cg_x=25.0), 1.0)
+    assert a["N_u"] == pytest.approx(b["N_u"]) and b["x_cg"] == 25.0
+
+
+def test_effective_length_factor_table():
+    import k_factor
+    K = [k_factor.k_value(i) for i in range(len(k_factor.END_CONDITIONS))]
+    assert K == [2.0, 2.0, 1.0, 1.2, 0.8, 0.65]                      # IS 800 Table 11
+    assert k_factor.label(5) == "Restrained, Restrained   —   Restrained, Restrained"
+    assert k_factor.schematic(0) is not None
