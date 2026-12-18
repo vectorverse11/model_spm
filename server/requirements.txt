@@ -1,0 +1,10 @@
+# VMTM server (FastAPI). Engines at the repository root also need numpy, matplotlib, reportlab.
+fastapi==0.168.3
+uvicorn==0.54.0
+SQLAlchemy==2.1.10
+psycopg[binary]==3.3.10
+PyJWT==2.15.0
+bcrypt==5.1.0
+numpy==2.5.3
+matplotlib==3.11.2
+reportlab==5.0.1

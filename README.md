@@ -12,6 +12,23 @@ and the **secant stiffness S_j**, and generates the curves and CSV. It works for
 hook connector (3, 4 or 5 lips). The sections, component properties and max load are
 all entered by the user.
 
+## Windows application (VMTM) and NAS server
+The three tests are also available as a Windows desktop application for the office, with
+company logins (`@7frames.co.in`), password reset by e-mailed code, clients and saved tests in a
+database on the Synology NAS, and PDF reports that record the project, report number, software
+version, time and author.
+
+| Folder | Purpose |
+|---|---|
+| `desktop/` | Windows app (Electron + React), following the VMTM design: splash, login, material set-up, test selection, client (new / existing), inputs and results side by side |
+| `server/` | Server (FastAPI) that runs the engines in this folder, stores users, clients, tests, revisions and reports (PostgreSQL), and sends the OTP e-mails |
+| `deploy/` | Docker Compose project for the NAS, settings template and nightly backup script |
+| `beam_report.py` | PDF report of the Beam Stiffness (CBFEM) test |
+| `VERSION` | Software version printed on every report |
+
+Set-up, requirements (database, SMTP mailbox for the OTP, secrets), backups and versioning:
+**[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)**.
+
 ## Install / Run
 Requires Python 3.10 or newer.
 ```bash
