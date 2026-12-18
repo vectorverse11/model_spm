@@ -2,7 +2,7 @@
 Stub column test — figures shared by the page and the PDF report.
 
     section_figure(inp, r)   upright profile with the y–z axes and the CG
-    axial_figure(r)          axial load vs axial displacement
+    axial_figure(r, inp=..)  axial load vs axial displacement (schematic top-right with inp)
     build_report(...)        PDF report (with or without the graph) as bytes
 """
 
@@ -33,44 +33,58 @@ LINE = "#c9d3de"
 
 # ---------------------------------------------------------------- figures
 
-def section_figure(inp, r):
-    """Upright cross-section with the y-y / z-z axes and the CG (web on the right)."""
+def _draw_section(ax, inp, r, scale=1.0):
+    """Draw the upright profile, the y-y / z-z axes and the CG into `ax`.
+
+    scale shrinks the text and line widths (used for the small inset in the axial graph).
+    """
     P = nodes(inp)
     xs, zs = -(P[:, 0]), P[:, 1]                     # y positive to the left (towards lips)
-    fig, ax = plt.subplots(figsize=(5, 4.6))
-    ax.plot(xs, zs, "-", color=NAVY, lw=max(2.5, inp.t * 2.2), solid_capstyle="butt")
+    ax.plot(xs, zs, "-", color=NAVY, lw=max(2.5, inp.t * 2.2) * scale, solid_capstyle="butt")
     yc = -r["x_cg"]
     span = max(abs(xs).max(), abs(zs).max()) * 1.35
-    arrow = dict(arrowstyle="-|>", lw=1.2, color="#333")
+    fs = lambda size: size * scale                  # noqa: E731
+    arrow = dict(arrowstyle="-|>", lw=1.2 * scale, color="#333")
     ax.annotate("", xy=(yc - span * 0.75, 0), xytext=(yc + span * 0.75, 0), arrowprops=arrow)
     ax.annotate("", xy=(yc + span * 0.75, 0), xytext=(yc, 0), arrowprops=arrow)
     ax.annotate("", xy=(yc, span * 0.8), xytext=(yc, -span * 0.8), arrowprops=arrow)
     ax.annotate("", xy=(yc, -span * 0.8), xytext=(yc, 0), arrowprops=arrow)
-    ax.text(yc - span * 0.78, span * 0.05, "y (+)", ha="right", fontsize=10)
-    ax.text(yc + span * 0.78, span * 0.05, "y (−)", ha="left", fontsize=10)
-    ax.text(yc + span * 0.04, span * 0.82, "z", fontsize=11)
-    ax.text(yc + span * 0.04, -span * 0.88, "z", fontsize=11)
-    ax.plot(yc, 0, "o", ms=11, mfc="none", mec="#d62728", mew=2)
-    ax.plot(yc, 0, "o", ms=3, color="#d62728")
+    ax.text(yc - span * 0.78, span * 0.05, "y (+)", ha="right", fontsize=fs(10))
+    ax.text(yc + span * 0.78, span * 0.05, "y (−)", ha="left", fontsize=fs(10))
+    ax.text(yc + span * 0.04, span * 0.82, "z", fontsize=fs(11))
+    ax.text(yc + span * 0.04, -span * 0.88, "z", fontsize=fs(11))
+    ax.plot(yc, 0, "o", ms=11 * scale, mfc="none", mec="#d62728", mew=2 * scale)
+    ax.plot(yc, 0, "o", ms=3 * scale, color="#d62728")
     ax.annotate(f"C.G.\ny_CG = {r['x_cg']:.2f} mm\n"
                 f"({'user value' if r['cg_custom'] else 'calculated'})",
-                xy=(yc, 0), xytext=(yc - span * 0.95, span * 0.55), fontsize=9,
-                color="#d62728", arrowprops=dict(arrowstyle="-", color="#d62728", lw=1))
+                xy=(yc, 0), xytext=(yc - span * 0.95, span * 0.55), fontsize=fs(9),
+                color="#d62728", arrowprops=dict(arrowstyle="-", color="#d62728", lw=1 * scale))
     ax.annotate("", xy=(yc, -span * 0.55), xytext=(0, -span * 0.55),
-                arrowprops=dict(arrowstyle="<->", lw=0.8, color="#d62728"))
-    ax.text(yc / 2, -span * 0.62, f"{r['x_cg']:.2f}", ha="center", fontsize=8, color="#d62728")
-    ax.text(span * 0.06, -zs.max() * 0.5, "web", rotation=90, va="center", fontsize=8,
+                arrowprops=dict(arrowstyle="<->", lw=0.8 * scale, color="#d62728"))
+    ax.text(yc / 2, -span * 0.62, f"{r['x_cg']:.2f}", ha="center", fontsize=fs(8),
+            color="#d62728")
+    ax.text(span * 0.06, -zs.max() * 0.5, "web", rotation=90, va="center", fontsize=fs(8),
             color="#555")
     ax.set_aspect("equal")
     ax.set_xlim(yc - span, yc + span)
     ax.set_ylim(-span, span)
     ax.axis("off")
+
+
+def section_figure(inp, r):
+    """Upright cross-section with the y-y / z-z axes and the CG (web on the right)."""
+    fig, ax = plt.subplots(figsize=(5, 4.6))
+    _draw_section(ax, inp, r)
     ax.set_title("Upright section — axes and CG", fontsize=10)
     return fig
 
 
-def axial_figure(r, figsize=(7, 4.6)):
-    """Axial load vs axial displacement up to the failure load."""
+def axial_figure(r, figsize=(7, 4.6), inp=None):
+    """Axial load vs axial displacement up to the failure load.
+
+    With `inp`, the upright schematic (axes and CG) is drawn in the top-right corner; the
+    displacement axis is then extended so the curve stays clear of the schematic.
+    """
     rows = r["rows"]
     N_kN = np.array([x["N"] for x in rows]) / 1000
     delta = np.array([x["delta"] for x in rows])
@@ -82,10 +96,17 @@ def axial_figure(r, figsize=(7, 4.6)):
     ax.axhline(r["N_proof"] / 1000, color="grey", lw=0.8, ls=":")
     ax.text(delta[-1] * 0.02, r["N_proof"] / 1000, "Proof load", va="bottom", fontsize=8,
             color="grey")
+    x_right = delta[-1] * (1.08 if inp is None else 1.75)
     ax.set(xlabel="Axial displacement δ (mm)", ylabel="Axial load N (kN)",
-           title="Axial Load vs Axial Displacement", xlim=(0, delta[-1] * 1.08),
+           title="Axial Load vs Axial Displacement", xlim=(0, x_right),
            ylim=(0, N_kN[-1] * 1.12))
     ax.grid(alpha=0.3)
+    if inp is not None:
+        # inset: right 38 % of the plot width, top 62 % of its height (curve ends at x ≈ 57 %)
+        ins = ax.inset_axes([0.61, 0.37, 0.385, 0.62])
+        _draw_section(ins, inp, r, scale=0.62)
+        ins.add_patch(plt.Rectangle((0, 0), 1, 1, transform=ins.transAxes, facecolor="white",
+                                    edgecolor=LINE, lw=0.8, zorder=-1, clip_on=False))
     return fig
 
 
@@ -291,7 +312,7 @@ def build_report(inp, r, client, grade, cg_mode, increment, ecc=None, with_graph
     if with_graph:
         story.append(KeepTogether([
             Paragraph("Axial load vs axial displacement", h2),
-            _scaled(_png(axial_figure(r, figsize=(7.2, 4.2))), content_w),
+            _scaled(_png(axial_figure(r, figsize=(7.2, 4.2), inp=inp)), content_w),
             Paragraph(f"Shortening δ = N·{'L1' if column else 'c'} / (E·A_eff(σ)) with "
                       f"{'L1' if column else 'c'} = {inp.c:g} mm and "
                       f"E = {E:,.0f} N/mm²; the curve ends at the failure load.", small)]))

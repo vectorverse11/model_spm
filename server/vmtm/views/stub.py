@@ -4,7 +4,7 @@ import numpy as np
 
 import k_factor
 from stub import ALPHA_B, E, StubInputs, eccentric_test, run
-from stub_report import axial_figure, section_figure
+from stub_report import axial_figure
 
 from .common import (InputError, details, download, figure, h, md, metric, metrics, need,
                      note, table)
@@ -152,7 +152,7 @@ def view(inputs: dict, inp, r, ecc_res, meta) -> dict:
         ),
     ]
 
-    graphs = [figure(axial_figure(r)), figure(section_figure(inp, r)),
+    graphs = [figure(axial_figure(r, figsize=(9, 4.6), inp=inp)),
               note("caption", "δ = N·c / (E·A_eff(σ)) at each load step (see “How the curves "
                               "are built”).")]
 

@@ -14,7 +14,7 @@ import streamlit as st
 import catalog
 import k_factor
 from stub import E, G, NU, ALPHA_B, StubInputs, eccentric_test, run
-from stub_report import axial_figure, build_report, section_figure
+from stub_report import axial_figure, build_report
 
 
 
@@ -321,9 +321,7 @@ def render(mode: str = "stub"):
 
     # ---------------- graphs ----------------
     delta = np.array([x["delta"] for x in rows])
-    gcol = st.columns([3, 2])
-    gcol[0].pyplot(axial_figure(r))
-    gcol[1].pyplot(section_figure(inp, r))
+    st.pyplot(axial_figure(r, figsize=(9, 4.6), inp=inp))
     st.caption("δ = N·c / (E·A_eff(σ)) at each load step (see “How the curves are built”).")
 
     if column:                                        # stub test: axial curve only
