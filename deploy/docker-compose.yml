@@ -1,0 +1,53 @@
+# VMTM on the Synology NAS (Container Manager → Project, or `docker compose up -d`).
+#
+#   1. Unzip the repository to /volume1/docker/vmtm/app on the NAS
+#      (so this file is /volume1/docker/vmtm/app/deploy/docker-compose.yml).
+#   2. In this folder, copy .env.example to .env and fill in every value.
+#   3. Create the folders  /volume1/docker/vmtm/pgdata  and  /volume1/docker/vmtm/backups
+#   4. Create the project from this folder (it builds the server image the first time).
+#   Full steps: docs/DEPLOYMENT.md
+#
+# VMTM_VERSION picks the server image. Old images are kept, so an old project can be
+# re-run on the exact version that produced its report (see docs/DEPLOYMENT.md).
+name: vmtm
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: vmtm
+      POSTGRES_USER: vmtm
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - /volume1/docker/vmtm/pgdata:/var/lib/postgresql/data
+      - /volume1/docker/vmtm/backups:/backups
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vmtm -d vmtm"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    # not published to the network: only the server container talks to the database
+
+  server:
+    image: vmtm-server:${VMTM_VERSION:?set VMTM_VERSION in .env}
+    build:
+      context: ..
+      dockerfile: server/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://vmtm:${POSTGRES_PASSWORD}@db:5432/vmtm
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+      ALLOWED_EMAIL_DOMAIN: ${ALLOWED_EMAIL_DOMAIN:-7frames.co.in}
+      SMTP_HOST: ${SMTP_HOST:?set SMTP_HOST in .env}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURITY: ${SMTP_SECURITY:-starttls}
+      SMTP_USER: ${SMTP_USER}
+      SMTP_PASSWORD: ${SMTP_PASSWORD}
+      SMTP_FROM: ${SMTP_FROM}
+      APP_TIMEZONE: Asia/Kolkata
+    ports:
+      - "${VMTM_PORT:-8000}:8000"

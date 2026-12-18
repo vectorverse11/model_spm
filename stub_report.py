@@ -183,7 +183,9 @@ def input_rows(inp, r, grade, cg_mode, ecc=None, column=False):
 
 
 def build_report(inp, r, client, grade, cg_mode, increment, ecc=None, with_graph=True,
-                 column=False) -> bytes:
+                 column=False, footer_line=None, date_text=None) -> bytes:
+    """footer_line: provenance text printed at the foot of every page (report, project,
+    software version, time and author); date_text: date shown in the header table."""
     _fonts()
     buf = io.BytesIO()
     W_page, H_page = A4
@@ -215,7 +217,8 @@ def build_report(inp, r, client, grade, cg_mode, increment, ecc=None, with_graph
                               ("BOTTOMPADDING", (0, -1), (-1, -1), 11)]))
     story += [head, Spacer(1, 8)]
 
-    meta = _table([["Client", client or "—", "Date", date.today().strftime("%d %b %Y")],
+    meta = _table([["Client", client or "—", "Date",
+                    date_text or date.today().strftime("%d %b %Y")],
                    ["Test", {1: "Alternative 1", 2: "Alternative 2",
                              3: "Alternative 3 (CUFSM + DSM)"}[inp.alternative],
                     "Load step", f"{increment:g} kN"]],
@@ -304,7 +307,7 @@ def build_report(inp, r, client, grade, cg_mode, increment, ecc=None, with_graph
         c.line(margin, 11 * mm, W_page - margin, 11 * mm)
         c.setFont("RPT", 7.5)
         c.setFillColor(colors.HexColor("#7b8a99"))
-        c.drawString(margin, 7 * mm, f"Virtual SPM · {name}")
+        c.drawString(margin, 7 * mm, footer_line or f"Virtual SPM · {name}")
         c.drawRightString(W_page - margin, 7 * mm, f"Page {d.page}")
         c.restoreState()
 

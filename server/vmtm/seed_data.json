@@ -1,0 +1,653 @@
+{
+ "UPRIGHT_DATA": [
+  {
+   "label": "Upright 90 x 1.4mm",
+   "type": "90 x 1.4",
+   "D": 65.2,
+   "W": 90,
+   "b": 51.8,
+   "t": 1.4,
+   "code": "PI0"
+  },
+  {
+   "label": "Upright 90 x 1.6mm",
+   "type": "90 x 1.6",
+   "D": 65.2,
+   "W": 90,
+   "b": 51.8,
+   "t": 1.6,
+   "code": "PI1"
+  }
+ ],
+ "BEAM_DATA": [
+  {
+   "label": "RFB 80 - 1.2mm",
+   "type": "RFB 80",
+   "H": 80,
+   "W": 50,
+   "t": 1.2,
+   "code": "ELLI"
+  },
+  {
+   "label": "RFB 80 - 1.4mm",
+   "type": "RFB 80",
+   "H": 80,
+   "W": 50,
+   "t": 1.4,
+   "code": "LLI"
+  }
+ ],
+ "CONNECTOR_DATA": [
+  {
+   "label": "3 Lip Connector",
+   "type": "3 Lip Connectors",
+   "lips": 3,
+   "H": 190,
+   "D": 63,
+   "W": 41,
+   "t": 4,
+   "code": "3L"
+  },
+  {
+   "label": "4 Lip Connector",
+   "type": "4 Lip Connectors",
+   "lips": 4,
+   "H": 190,
+   "D": 63,
+   "W": 41,
+   "t": 4,
+   "code": "4L"
+  },
+  {
+   "label": "5 Lip Connector",
+   "type": "5 Lip Connectors",
+   "lips": 5,
+   "H": 238,
+   "D": 63,
+   "W": 41,
+   "t": 4,
+   "code": "5L"
+  }
+ ],
+ "MECH_DATA": [
+  {
+   "grade": "E 250",
+   "tensile": 410,
+   "yLt20": 250,
+   "y20_40": 240,
+   "yGt40": 230,
+   "elongation": 23,
+   "bendLe25": "2t",
+   "bendGt25": "3t",
+   "qualities": [
+    {
+     "q": "A",
+     "temp": "—",
+     "min": "—"
+    },
+    {
+     "q": "BR",
+     "temp": "RT",
+     "min": 27
+    },
+    {
+     "q": "B0",
+     "temp": "0",
+     "min": 27
+    },
+    {
+     "q": "C",
+     "temp": "(-) 20",
+     "min": 27
+    }
+   ]
+  },
+  {
+   "grade": "E 275",
+   "tensile": 430,
+   "yLt20": 275,
+   "y20_40": 265,
+   "yGt40": 255,
+   "elongation": 22,
+   "bendLe25": "2t",
+   "bendGt25": "3t",
+   "qualities": [
+    {
+     "q": "A",
+     "temp": "—",
+     "min": "—"
+    },
+    {
+     "q": "BR",
+     "temp": "RT",
+     "min": 27
+    },
+    {
+     "q": "B0",
+     "temp": "0",
+     "min": 27
+    },
+    {
+     "q": "C",
+     "temp": "(-) 20",
+     "min": 27
+    }
+   ]
+  },
+  {
+   "grade": "E 300",
+   "tensile": 440,
+   "yLt20": 300,
+   "y20_40": 290,
+   "yGt40": 280,
+   "elongation": 22,
+   "bendLe25": "2t",
+   "bendGt25": "—",
+   "qualities": [
+    {
+     "q": "A",
+     "temp": "—",
+     "min": "—"
+    },
+    {
+     "q": "BR",
+     "temp": "RT",
+     "min": 27
+    },
+    {
+     "q": "B0",
+     "temp": "0",
+     "min": 27
+    },
+    {
+     "q": "C",
+     "temp": "(-) 20",
+     "min": 27
+    }
+   ]
+  },
+  {
+   "grade": "E 350",
+   "tensile": 490,
+   "yLt20": 350,
+   "y20_40": 330,
+   "yGt40": 320,
+   "elongation": 22,
+   "bendLe25": "2t",
+   "bendGt25": "—",
+   "qualities": [
+    {
+     "q": "A",
+     "temp": "—",
+     "min": "—"
+    },
+    {
+     "q": "BR",
+     "temp": "RT",
+     "min": 27
+    },
+    {
+     "q": "B0",
+     "temp": "0",
+     "min": 27
+    },
+    {
+     "q": "C",
+     "temp": "(-) 20",
+     "min": 27
+    }
+   ]
+  },
+  {
+   "grade": "E 410",
+   "tensile": 540,
+   "yLt20": 410,
+   "y20_40": 390,
+   "yGt40": 380,
+   "elongation": 20,
+   "bendLe25": "2t",
+   "bendGt25": "—",
+   "qualities": [
+    {
+     "q": "A",
+     "temp": "—",
+     "min": "—"
+    },
+    {
+     "q": "BR",
+     "temp": "RT",
+     "min": 25
+    },
+    {
+     "q": "B0",
+     "temp": "0",
+     "min": 25
+    },
+    {
+     "q": "C",
+     "temp": "(-) 20",
+     "min": 25
+    }
+   ]
+  },
+  {
+   "grade": "E 450",
+   "tensile": 570,
+   "yLt20": 450,
+   "y20_40": 430,
+   "yGt40": 420,
+   "elongation": 20,
+   "bendLe25": "2.5t",
+   "bendGt25": "—",
+   "qualities": [
+    {
+     "q": "A",
+     "temp": "—",
+     "min": "—"
+    },
+    {
+     "q": "BR",
+     "temp": "RT",
+     "min": 20
+    }
+   ]
+  },
+  {
+   "grade": "E 550",
+   "tensile": 650,
+   "yLt20": 550,
+   "y20_40": 530,
+   "yGt40": 520,
+   "elongation": 12,
+   "bendLe25": "3t",
+   "bendGt25": "—",
+   "qualities": [
+    {
+     "q": "A",
+     "temp": "—",
+     "min": "—"
+    },
+    {
+     "q": "BR",
+     "temp": "RT",
+     "min": 15
+    }
+   ]
+  },
+  {
+   "grade": "E 600",
+   "tensile": 730,
+   "yLt20": 600,
+   "y20_40": 580,
+   "yGt40": 570,
+   "elongation": 12,
+   "bendLe25": "3.5t",
+   "bendGt25": "—",
+   "qualities": [
+    {
+     "q": "A",
+     "temp": "—",
+     "min": "—"
+    },
+    {
+     "q": "BR",
+     "temp": "RT",
+     "min": 15
+    }
+   ]
+  },
+  {
+   "grade": "E 650",
+   "tensile": 780,
+   "yLt20": 650,
+   "y20_40": 630,
+   "yGt40": 620,
+   "elongation": 12,
+   "bendLe25": "4t",
+   "bendGt25": "—",
+   "qualities": [
+    {
+     "q": "A",
+     "temp": "—",
+     "min": "—"
+    },
+    {
+     "q": "BR",
+     "temp": "RT",
+     "min": 15
+    }
+   ]
+  }
+ ],
+ "CHEM_DATA": [
+  {
+   "grade": "E 250",
+   "rows": [
+    {
+     "q": "A",
+     "C": 0.23,
+     "Mn": 1.5,
+     "S": 0.045,
+     "P": 0.045,
+     "Si": 0.4,
+     "CE": 0.42,
+     "deox": "Semi-killed/killed"
+    },
+    {
+     "q": "BR, B0",
+     "C": 0.22,
+     "Mn": 1.5,
+     "S": 0.045,
+     "P": 0.045,
+     "Si": 0.4,
+     "CE": 0.41,
+     "deox": "Semi-killed/killed"
+    },
+    {
+     "q": "C",
+     "C": 0.2,
+     "Mn": 1.5,
+     "S": 0.04,
+     "P": 0.04,
+     "Si": 0.4,
+     "CE": 0.39,
+     "deox": "Killed"
+    }
+   ]
+  },
+  {
+   "grade": "E 275",
+   "rows": [
+    {
+     "q": "A",
+     "C": 0.23,
+     "Mn": 1.5,
+     "S": 0.045,
+     "P": 0.045,
+     "Si": 0.4,
+     "CE": 0.43,
+     "deox": "Semi-killed/killed"
+    },
+    {
+     "q": "BR, B0",
+     "C": 0.22,
+     "Mn": 1.5,
+     "S": 0.045,
+     "P": 0.045,
+     "Si": 0.4,
+     "CE": 0.42,
+     "deox": "Semi-killed/killed"
+    },
+    {
+     "q": "C",
+     "C": 0.2,
+     "Mn": 1.5,
+     "S": 0.04,
+     "P": 0.04,
+     "Si": 0.4,
+     "CE": 0.41,
+     "deox": "Killed"
+    }
+   ]
+  },
+  {
+   "grade": "E 300",
+   "rows": [
+    {
+     "q": "A, BR, B0",
+     "C": 0.2,
+     "Mn": 1.5,
+     "S": 0.045,
+     "P": 0.045,
+     "Si": 0.45,
+     "CE": 0.44,
+     "deox": "Semi-killed/killed"
+    },
+    {
+     "q": "C",
+     "C": 0.2,
+     "Mn": 1.5,
+     "S": 0.04,
+     "P": 0.04,
+     "Si": 0.45,
+     "CE": 0.44,
+     "deox": "Killed"
+    }
+   ]
+  },
+  {
+   "grade": "E 350",
+   "rows": [
+    {
+     "q": "A, BR, B0",
+     "C": 0.2,
+     "Mn": 1.55,
+     "S": 0.045,
+     "P": 0.045,
+     "Si": 0.45,
+     "CE": 0.47,
+     "deox": "Semi-killed/killed"
+    },
+    {
+     "q": "C",
+     "C": 0.2,
+     "Mn": 1.55,
+     "S": 0.04,
+     "P": 0.04,
+     "Si": 0.45,
+     "CE": 0.45,
+     "deox": "Killed"
+    }
+   ]
+  },
+  {
+   "grade": "E 410",
+   "rows": [
+    {
+     "q": "A, BR, B0",
+     "C": 0.2,
+     "Mn": 1.6,
+     "S": 0.045,
+     "P": 0.045,
+     "Si": 0.45,
+     "CE": 0.5,
+     "deox": "Semi-killed/killed"
+    },
+    {
+     "q": "C",
+     "C": 0.2,
+     "Mn": 1.6,
+     "S": 0.04,
+     "P": 0.04,
+     "Si": 0.45,
+     "CE": 0.5,
+     "deox": "Killed"
+    }
+   ]
+  },
+  {
+   "grade": "E 450",
+   "rows": [
+    {
+     "q": "A, BR",
+     "C": 0.22,
+     "Mn": 1.65,
+     "S": 0.045,
+     "P": 0.045,
+     "Si": 0.45,
+     "CE": 0.52,
+     "deox": "Semi-killed/killed"
+    }
+   ]
+  },
+  {
+   "grade": "E 550",
+   "rows": [
+    {
+     "q": "A, BR",
+     "C": 0.22,
+     "Mn": 1.65,
+     "S": 0.02,
+     "P": 0.025,
+     "Si": 0.5,
+     "CE": 0.54,
+     "deox": "Semi-killed/killed"
+    }
+   ]
+  },
+  {
+   "grade": "E 600",
+   "rows": [
+    {
+     "q": "A, BR",
+     "C": 0.22,
+     "Mn": 1.7,
+     "S": 0.02,
+     "P": 0.025,
+     "Si": 0.5,
+     "CE": 0.54,
+     "deox": "Semi-killed/killed"
+    }
+   ]
+  },
+  {
+   "grade": "E 650",
+   "rows": [
+    {
+     "q": "A, BR",
+     "C": 0.22,
+     "Mn": 1.7,
+     "S": 0.015,
+     "P": 0.025,
+     "Si": 0.5,
+     "CE": 0.55,
+     "deox": "Semi-killed/killed"
+    }
+   ]
+  }
+ ],
+ "TOLERANCE_STIFFENED": [
+  {
+   "range": "t < 3.0",
+   "brackets": [
+    {
+     "label": "b₀ ≤ 50",
+     "boMax": 50,
+     "tol": 0.75
+    },
+    {
+     "label": "50 < b₀ ≤ 100",
+     "boMax": 100,
+     "tol": 1
+    },
+    {
+     "label": "100 < b₀ ≤ 220",
+     "boMax": 220,
+     "tol": 1
+    }
+   ]
+  },
+  {
+   "range": "3.0 ≤ t < 5.0",
+   "brackets": [
+    {
+     "label": "b₀ ≤ 50",
+     "boMax": 50,
+     "tol": 1
+    },
+    {
+     "label": "50 < b₀ ≤ 100",
+     "boMax": 100,
+     "tol": 1
+    },
+    {
+     "label": "100 < b₀ ≤ 220",
+     "boMax": 220,
+     "tol": 1.25
+    }
+   ]
+  },
+  {
+   "range": "5.0 ≤ t ≤ 8.0",
+   "brackets": [
+    {
+     "label": "b₀ ≤ 50",
+     "boMax": 50,
+     "tol": 1
+    },
+    {
+     "label": "50 < b₀ ≤ 100",
+     "boMax": 100,
+     "tol": 1.25
+    },
+    {
+     "label": "100 < b₀ ≤ 220",
+     "boMax": 220,
+     "tol": 1.5
+    }
+   ]
+  }
+ ],
+ "TOLERANCE_UNSTIFFENED": [
+  {
+   "range": "t < 3.0",
+   "brackets": [
+    {
+     "label": "b₀ ≤ 40",
+     "boMax": 40,
+     "tol": 1.2
+    },
+    {
+     "label": "40 < b₀ ≤ 80",
+     "boMax": 80,
+     "tol": 1.5
+    },
+    {
+     "label": "80 < b₀ ≤ 120",
+     "boMax": 120,
+     "tol": 1.5
+    }
+   ]
+  },
+  {
+   "range": "3.0 ≤ t < 5.0",
+   "brackets": [
+    {
+     "label": "b₀ ≤ 40",
+     "boMax": 40,
+     "tol": 1.5
+    },
+    {
+     "label": "40 < b₀ ≤ 80",
+     "boMax": 80,
+     "tol": 1.5
+    },
+    {
+     "label": "80 < b₀ ≤ 120",
+     "boMax": 120,
+     "tol": 2
+    }
+   ]
+  },
+  {
+   "range": "5.0 ≤ t ≤ 8.0",
+   "brackets": [
+    {
+     "label": "b₀ ≤ 40",
+     "boMax": 40,
+     "tol": 2
+    },
+    {
+     "label": "40 < b₀ ≤ 80",
+     "boMax": 80,
+     "tol": 2
+    },
+    {
+     "label": "80 < b₀ ≤ 120",
+     "boMax": 120,
+     "tol": 2
+    }
+   ]
+  }
+ ]
+}
