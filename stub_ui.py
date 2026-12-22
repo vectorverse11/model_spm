@@ -97,7 +97,7 @@ def render(mode: str = "stub"):
             base_t = num("Base thickness (mm)", f"{P}_baset")
         cap_L = base_L = W + 2 * base_t if W and base_t else None
         if cap_L:
-            st.markdown(f"**Cap Depth = Base Depth** = W + 2 × base thickness = {W:g} + 2 × "
+            st.markdown(f"**Cap length = Base length** = W + 2 × base thickness = {W:g} + 2 × "
                         f"{base_t:g} = **{cap_L:g} mm**")
         if c and cap_t and base_t:
             if column:
@@ -126,34 +126,21 @@ def render(mode: str = "stub"):
 
     with m2.container(border=True):
         st.markdown("**Test**")
-        alt = st.radio("Test arrangement / method", [1, 2, 3], key=f"{P}_alt",
+        alt = st.radio("Test arrangement / method", [1, 2], key=f"{P}_alt",
                        format_func=lambda a: {1: "Alternative 1 — ball bearings",
-                                              2: "Alternative 2 — clamped platen",
-                                              3: "Alternative 3 — CUFSM + DSM (finite strip + "
-                                                 "Direct Strength Method)"}[a])
+                                              2: "Alternative 2 — clamped platen"}[a])
         if column:
             st.caption("All alternatives: flexural and torsional buckling lengths = **K·L** "
                        "(K from the end conditions below, L = L1 + 2a + 2b).  \n"
                        "Alt 1: load position between the gross and net centroid, adjusted for the "
                        "maximum failure load.  \n"
-                       "Alt 2: eccentricity e as entered (0 = concentric).  \n"
-                       "Alt 3: finite strip signature curve gives the local (and distortional) "
-                       "buckling stress; Direct Strength Method (AISI S100, with holes) gives the "
-                       "strength; concentric load.")
+                       "Alt 2: eccentricity e as entered (0 = concentric).")
         else:
             st.caption("Alt 1: flexural buckling length = b, torsional = c/2; load position between "
                        "the gross and net centroid, adjusted for the maximum failure load.  \n"
                        "Alt 2: flexural and torsional buckling lengths = c (full length); "
-                       "eccentricity e as entered (0 = concentric).  \n"
-                       "Alt 3: finite strip signature curve gives the local (and distortional) buckling "
-                       "stress; Direct Strength Method (AISI S100, with holes) gives the strength; "
-                       "global lengths = c; concentric load.")
+                       "eccentricity e as entered (0 = concentric).")
         dist = False
-        if alt == 3:
-            dist = st.checkbox("Include distortional buckling in the strength (DSM P_nd)",
-                               key=f"{P}_dist",
-                               help="EN 15512 says the stub column test is not used to observe "
-                                    "distortional buckling. Tick to let DSM P_nd govern if lower.")
         ecc, K, e_alt2, I_u, A_u = None, None, None, None, None
         if alt == 2:
             e_alt2 = st.number_input("Eccentricity e of the load (mm) — Alternative 2 "
@@ -507,8 +494,6 @@ def render(mode: str = "stub"):
     * Load rises from 0 in {S['inc']} kN steps up to the failure load.
     * At each load N the edge stress σ = N / A_eff(σ) is found by iteration; A_eff falls once the
       plates buckle locally, so the curve bends over.
-    * Alternative 3: A_eff(σ) = A_g × DSM local ratio [1 − 0.15(σ_crl/σ)^0.4](σ_crl/σ)^0.4
-      (1 below λ = 0.776), capped at A_net.
     * Shortening δ = N·c / (E·A_eff(σ)) and dial reading = δ / {inp.least_count:g} mm per div.
     """)
 
@@ -548,12 +533,11 @@ def render(mode: str = "stub"):
 
     st.subheader("📄 Report")
     rc = st.columns(2)
-    for col, with_graph, label in ((rc[0], True, "📄 Download report with graph (PDF)"),
-                                   (rc[1], False, "📄 Download report without graph (PDF)")):
+    for col, kind, label in ((rc[0], "internal", "📄 Internal Report (PDF)"),
+                             (rc[1], "external", "📄 External Report for Client (PDF)")):
         col.download_button(
             label, build_report(inp, r, S["client"], S.get("grade", ""),
                                 S.get("cg_mode", "Standard formula"), S["inc"], S.get("ecc"),
-                                with_graph=with_graph, column=column),
-            f"{'column_buckling' if column else 'stub_column'}_report"
-            f"{'_with_graph' if with_graph else ''}.pdf", "application/pdf",
-            width="stretch", key=f"{P}_rep_{with_graph}")
+                                with_graph=True, column=column, kind=kind),
+            f"{'column_buckling' if column else 'stub_column'}_{kind}_report.pdf",
+            "application/pdf", width="stretch", key=f"{P}_rep_{kind}")

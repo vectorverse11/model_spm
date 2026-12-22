@@ -15,7 +15,7 @@ export default function SelectTest({ onBack, onSelect }) {
   return (
     <div style={{ maxWidth: 900, margin: "0 auto" }}>
       <BackLink onClick={onBack}>← Back to Properties</BackLink>
-      <Eyebrow>VMTM · Virtual Material Testing Machine</Eyebrow>
+      <Eyebrow>VMTM</Eyebrow>
       <h1 style={{ fontSize: 26, fontWeight: 800, margin: "8px 0 2px", letterSpacing: "-0.01em" }}>Select a Test</h1>
       <p style={{ fontSize: 13.5, color: COLORS.inkMuted, margin: "0 0 28px" }}>
         Choose the test procedure to configure and run.

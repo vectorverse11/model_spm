@@ -2,7 +2,7 @@
 Stub column test — figures shared by the page and the PDF report.
 
     section_figure(inp, r)   upright profile with the y–z axes and the CG
-    axial_figure(r, inp=..)  axial load vs axial displacement (schematic top-right with inp)
+    axial_figure(r, inp=..)  axial load vs axial displacement (schematic beside it with inp)
     build_report(...)        PDF report (with or without the graph) as bytes
 """
 
@@ -24,6 +24,10 @@ from reportlab.platypus import (Image, KeepTogether, Paragraph, SimpleDocTemplat
                                 Table, TableStyle)
 
 from stub import E, nodes
+
+LOGO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "logo_7frames.png")
+COMPANY = "7 FRAMES Structural Consultants"
+KIND_TITLES = {"internal": "Internal Report", "external": "External Report (for Client)"}
 
 NAVY = "#1f3a5f"
 GREEN = "#1e7b45"
@@ -82,13 +86,15 @@ def section_figure(inp, r):
 def axial_figure(r, figsize=(7, 4.6), inp=None):
     """Axial load vs axial displacement up to the failure load.
 
-    With `inp`, the upright schematic (axes and CG) is drawn in the top-right corner; the
-    displacement axis is then extended so the curve stays clear of the schematic.
+    With `inp`, the upright schematic (axes and CG) is drawn beside the graph, on the right.
     """
     rows = r["rows"]
     N_kN = np.array([x["N"] for x in rows]) / 1000
     delta = np.array([x["delta"] for x in rows])
-    fig, ax = plt.subplots(figsize=figsize)
+    if inp is None:
+        fig, ax = plt.subplots(figsize=figsize)
+    else:
+        fig, (ax, side) = plt.subplots(1, 2, figsize=figsize, gridspec_kw={"width_ratios": [3, 2]})
     ax.plot(delta, N_kN, "-", lw=2, color="#1f77b4")
     ax.plot(delta[-1], N_kN[-1], "o", color="#d62728")
     ax.annotate(f"Failure {N_kN[-1]:.2f} kN", (delta[-1], N_kN[-1]), textcoords="offset points",
@@ -96,17 +102,14 @@ def axial_figure(r, figsize=(7, 4.6), inp=None):
     ax.axhline(r["N_proof"] / 1000, color="grey", lw=0.8, ls=":")
     ax.text(delta[-1] * 0.02, r["N_proof"] / 1000, "Proof load", va="bottom", fontsize=8,
             color="grey")
-    x_right = delta[-1] * (1.08 if inp is None else 1.75)
     ax.set(xlabel="Axial displacement δ (mm)", ylabel="Axial load N (kN)",
-           title="Axial Load vs Axial Displacement", xlim=(0, x_right),
+           title="Axial Load vs Axial Displacement", xlim=(0, delta[-1] * 1.08),
            ylim=(0, N_kN[-1] * 1.12))
     ax.grid(alpha=0.3)
     if inp is not None:
-        # inset: right 38 % of the plot width, top 62 % of its height (curve ends at x ≈ 57 %)
-        ins = ax.inset_axes([0.61, 0.37, 0.385, 0.62])
-        _draw_section(ins, inp, r, scale=0.62)
-        ins.add_patch(plt.Rectangle((0, 0), 1, 1, transform=ins.transAxes, facecolor="white",
-                                    edgecolor=LINE, lw=0.8, zorder=-1, clip_on=False))
+        _draw_section(side, inp, r, scale=0.8)
+        side.set_title("Upright section — axes and CG", fontsize=9)
+        fig.tight_layout()
     return fig
 
 
@@ -162,6 +165,33 @@ def _table(rows, widths, header=True, zebra=True, size=9):
     return t
 
 
+def report_header(width, name, subtitle, kind):
+    """Company header (7 FRAMES logo + report kind) and the title band; returns flowables."""
+    kind_style = ParagraphStyle("k", fontName="RPT-B", fontSize=11, leading=14, alignment=2,
+                                textColor=colors.HexColor(NAVY))
+    kind_sub = ParagraphStyle("ks", fontName="RPT", fontSize=8, leading=10, alignment=2,
+                              textColor=colors.HexColor("#5b6b7b"))
+    logo = Image(LOGO, width=58 * mm, height=58 * mm * 479 / 2000) if os.path.exists(LOGO) \
+        else Paragraph(COMPANY, kind_style)
+    right = [Paragraph(KIND_TITLES.get(kind, "Report"), kind_style),
+             Paragraph("Virtual Material Testing Machine (VMTM)", kind_sub)]
+    top = Table([[logo, right]], colWidths=[width * 0.5, width * 0.5])
+    top.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                             ("LEFTPADDING", (0, 0), (-1, -1), 0),
+                             ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+                             ("LINEBELOW", (0, 0), (-1, 0), 1.6, colors.HexColor(NAVY)),
+                             ("BOTTOMPADDING", (0, 0), (-1, -1), 6)]))
+    title = ParagraphStyle("t", fontName="RPT-B", fontSize=19, leading=23, textColor=colors.white)
+    sub = ParagraphStyle("s", fontName="RPT", fontSize=9, leading=12,
+                         textColor=colors.HexColor("#dbe6f1"))
+    head = Table([[Paragraph(name, title)], [Paragraph(subtitle, sub)]], colWidths=[width])
+    head.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, -1), colors.HexColor(NAVY)),
+                              ("LEFTPADDING", (0, 0), (-1, -1), 12),
+                              ("TOPPADDING", (0, 0), (0, 0), 10),
+                              ("BOTTOMPADDING", (0, -1), (-1, -1), 10)]))
+    return [top, Spacer(1, 8), head, Spacer(1, 8)]
+
+
 def input_rows(inp, r, grade, cg_mode, ecc=None, column=False):
     """(group, parameter, value) for every value the user gave on the page."""
     alt_name = {1: "Alternative 1 — ball bearings", 2: "Alternative 2 — clamped platen",
@@ -179,9 +209,9 @@ def input_rows(inp, r, grade, cg_mode, ecc=None, column=False):
         ("Perforations", "Pitch", f"{inp.pitch:g} mm"),
         ("Perforations", "Holes across the web / width", f"{inp.n_web} × {inp.d_web:g} mm"),
         ("Perforations", "Holes across each flange / width", f"{inp.n_fl} × {inp.d_fl:g} mm"),
-        ("Cap plate (a)", "Depth × width × thickness",
+        ("Cap plate (a)", "Length × width × thickness",
          f"{inp.cap_L:g} × {inp.cap_W:g} × {inp.cap_t:g} mm"),
-        ("Base plate (b)", "Depth × width × thickness",
+        ("Base plate (b)", "Length × width × thickness",
          f"{inp.base_L:g} × {inp.base_W:g} × {inp.base_t:g} mm"),
         ("Material", "Grade designation", grade),
         ("Material", "Yield stress f_y", f"{inp.fy:g} N/mm²"),
@@ -204,19 +234,17 @@ def input_rows(inp, r, grade, cg_mode, ecc=None, column=False):
 
 
 def build_report(inp, r, client, grade, cg_mode, increment, ecc=None, with_graph=True,
-                 column=False, footer_line=None, date_text=None) -> bytes:
-    """footer_line: provenance text printed at the foot of every page (report, project,
-    software version, time and author); date_text: date shown in the header table."""
+                 column=False, footer_line=None, date_text=None, kind="internal",
+                 project_no=None) -> bytes:
+    """footer_line: text printed at the foot of every page (internal: report, project,
+    software version, time and author); date_text: date shown in the header table.
+    kind: "internal" (everything, with the project number) or "external" (for the client)."""
     _fonts()
     buf = io.BytesIO()
     W_page, H_page = A4
     margin = 16 * mm
     content_w = W_page - 2 * margin
 
-    title = ParagraphStyle("t", fontName="RPT-B", fontSize=20, leading=24,
-                           textColor=colors.white)
-    sub = ParagraphStyle("s", fontName="RPT", fontSize=9, leading=12,
-                         textColor=colors.HexColor("#dbe6f1"))
     h2 = ParagraphStyle("h2", fontName="RPT-B", fontSize=11.5, leading=15,
                         textColor=colors.HexColor(NAVY), spaceBefore=10, spaceAfter=5)
     body = ParagraphStyle("b", fontName="RPT", fontSize=9, leading=12.5,
@@ -226,23 +254,19 @@ def build_report(inp, r, client, grade, cg_mode, increment, ecc=None, with_graph
 
     story = []
     # ---- header band
-    name = "Column Buckling Test Report" if column else "Stub Column Test Report"
-    head = Table([[Paragraph(name, title)],
-                  [Paragraph("Virtual compression test of a perforated rack upright · "
-                             "EN 15512 Annex A.2.1"
-                             + (" · buckling lengths K·L, L = L1 + 2a + 2b" if column else ""), sub)]],
-                 colWidths=[content_w])
-    head.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, -1), colors.HexColor(NAVY)),
-                              ("LEFTPADDING", (0, 0), (-1, -1), 12),
-                              ("TOPPADDING", (0, 0), (0, 0), 12),
-                              ("BOTTOMPADDING", (0, -1), (-1, -1), 11)]))
-    story += [head, Spacer(1, 8)]
+    test_name = "Column Buckling Test" if column else "Stub Column Test"
+    name = f"{test_name} — {KIND_TITLES.get(kind, 'Report')}"
+    story += report_header(content_w, test_name,
+                           "Virtual compression test of a perforated rack upright · "
+                           "EN 15512 Annex A.2.1"
+                           + (" · buckling lengths K·L, L = L1 + 2a + 2b" if column else ""), kind)
 
     meta = _table([["Client", client or "—", "Date",
                     date_text or date.today().strftime("%d %b %Y")],
                    ["Test", {1: "Alternative 1", 2: "Alternative 2",
                              3: "Alternative 3 (CUFSM + DSM)"}[inp.alternative],
-                    "Load step", f"{increment:g} kN"]],
+                    "Project" if kind == "internal" and project_no else "",
+                    project_no if kind == "internal" and project_no else ""]],
                   [24 * mm, content_w / 2 - 24 * mm, 24 * mm, content_w / 2 - 24 * mm],
                   header=False, zebra=False)
     meta.setStyle(TableStyle([("FONT", (0, 0), (0, -1), "RPT-B", 9),
@@ -253,7 +277,6 @@ def build_report(inp, r, client, grade, cg_mode, increment, ecc=None, with_graph
 
     # ---- profile diagram
     story.append(Paragraph("Upright profile", h2))
-    img = Image(_png(section_figure(inp, r)), width=74 * mm, height=68 * mm)
     g = r["gross"]
     prof = _table([["Property", "Value"],
                    ["Gross area A_g", f"{g['A']:.2f} mm²"],
@@ -262,11 +285,8 @@ def build_report(inp, r, client, grade, cg_mode, increment, ecc=None, with_graph
                    ["Flat widths (web/flange/lip)",
                     f"{r['widths']['web']:g} / {r['widths']['flange']:g} / "
                     f"{r['widths']['lip']:g} mm"]],
-                  [50 * mm, content_w - 78 * mm - 50 * mm])
-    side = Table([[img, prof]], colWidths=[78 * mm, content_w - 78 * mm])
-    side.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-                              ("LEFTPADDING", (0, 0), (-1, -1), 0)]))
-    story.append(side)
+                  [60 * mm, content_w - 60 * mm])
+    story.append(prof)
 
     # ---- inputs
     story.append(Paragraph("Input parameters", h2))
@@ -312,7 +332,7 @@ def build_report(inp, r, client, grade, cg_mode, increment, ecc=None, with_graph
     if with_graph:
         story.append(KeepTogether([
             Paragraph("Axial load vs axial displacement", h2),
-            _scaled(_png(axial_figure(r, figsize=(7.2, 4.2), inp=inp)), content_w),
+            _scaled(_png(axial_figure(r, figsize=(9, 4.2), inp=inp)), content_w),
             Paragraph(f"Shortening δ = N·{'L1' if column else 'c'} / (E·A_eff(σ)) with "
                       f"{'L1' if column else 'c'} = {inp.c:g} mm and "
                       f"E = {E:,.0f} N/mm²; the curve ends at the failure load.", small)]))
@@ -328,12 +348,12 @@ def build_report(inp, r, client, grade, cg_mode, increment, ecc=None, with_graph
         c.line(margin, 11 * mm, W_page - margin, 11 * mm)
         c.setFont("RPT", 7.5)
         c.setFillColor(colors.HexColor("#7b8a99"))
-        c.drawString(margin, 7 * mm, footer_line or f"Virtual SPM · {name}")
+        c.drawString(margin, 7 * mm, footer_line or f"{COMPANY} · {name}")
         c.drawRightString(W_page - margin, 7 * mm, f"Page {d.page}")
         c.restoreState()
 
     SimpleDocTemplate(buf, pagesize=A4, leftMargin=margin, rightMargin=margin,
                       topMargin=14 * mm, bottomMargin=16 * mm,
-                      title=name, author="Virtual SPM").build(
+                      title=name, author=COMPANY).build(
         story, onFirstPage=footer, onLaterPages=footer)
     return buf.getvalue()

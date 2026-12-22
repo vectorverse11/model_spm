@@ -18,20 +18,16 @@ def _c_label(column):
 
 
 def resolve_K(inputs: dict):
-    """K for the Column Buckling Test: dropdown index (Alt 1/2), custom, or numeric (Alt 3)."""
-    alt = int(inputs.get("alternative") or 1)
-    if alt in (1, 2):
-        k_i = int(inputs.get("k_index", 5))
-        if k_i < 0:
-            v = need(inputs, [("K_custom", "Custom effective length factor K")])
-            return v["K_custom"], k_i
-        if not 0 <= k_i < len(k_factor.END_CONDITIONS):
-            raise InputError("Choose the end conditions for K.")
-        return k_factor.k_value(k_i), k_i
-    v = need(inputs, [("K", "Effective length factor K (Euler: σ_cr = π²E / (K·L/r)²)")])
-    if v["K"] < 0.01:
-        raise InputError("Effective length factor K must be at least 0.01.")
-    return v["K"], None
+    """K for the Column Buckling Test: end-condition dropdown index, or a custom K."""
+    k_i = int(inputs.get("k_index", 5))
+    if k_i < 0:
+        v = need(inputs, [("K_custom", "Custom effective length factor K")])
+        if v["K_custom"] < 0.01:
+            raise InputError("Effective length factor K must be at least 0.01.")
+        return v["K_custom"], k_i
+    if not 0 <= k_i < len(k_factor.END_CONDITIONS):
+        raise InputError("Choose the end conditions for K.")
+    return k_factor.k_value(k_i), k_i
 
 
 def compute(inputs: dict, mode: str, grade_lookup):
@@ -70,8 +66,8 @@ def compute(inputs: dict, mode: str, grade_lookup):
         fy = float(g["y_lt20"] if v["t"] < 20 else (g["y_20_40"] if v["t"] <= 40 else g["y_gt40"]))
 
     alt = int(inputs.get("alternative") or 1)
-    if alt not in (1, 2, 3):
-        raise InputError("Choose Alternative 1, 2 or 3.")
+    if alt not in (1, 2):
+        raise InputError("Choose Alternative 1 or 2 (Alternative 3 is no longer offered).")
     e_alt2 = None
     if alt == 2:
         try:
@@ -95,7 +91,7 @@ def compute(inputs: dict, mode: str, grade_lookup):
                      c=v["c"], cap_L=cap_L, cap_W=v["cap_W"], cap_t=v["cap_t"],
                      base_L=base_L, base_W=v["base_W"], base_t=v["base_t"], fy=fy,
                      gamma_M0=v["gamma_M0"], alternative=alt, least_count=v["least_count"],
-                     distortional=bool(inputs.get("distortional")) and alt == 3,
+                     distortional=False,
                      cg_x=v.get("cg_x") if cg_custom else None, e_alt2=e_alt2,
                      half_length=column, K_eff=K if column else None, I_user=I_u, A_user=A_u)
     try:
@@ -336,8 +332,6 @@ def view(inputs: dict, inp, r, ecc_res, meta) -> dict:
     * Load rises from 0 in {meta['inc']:g} kN steps up to the failure load.
     * At each load N the edge stress σ = N / A_eff(σ) is found by iteration; A_eff falls once the
       plates buckle locally, so the curve bends over.
-    * Alternative 3: A_eff(σ) = A_g × DSM local ratio [1 − 0.15(σ_crl/σ)^0.4](σ_crl/σ)^0.4
-      (1 below λ = 0.776), capped at A_net.
     * Shortening δ = N·c / (E·A_eff(σ)) and dial reading = δ / {inp.least_count:g} mm per div.
     """)]))
 

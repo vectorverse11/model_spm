@@ -5,8 +5,10 @@ import { TEST_CODES, TEST_NAMES } from "../constants.js";
 import BeamForm, { beamInputs } from "./BeamForm.jsx";
 import StubForm, { stubDefaults, stubInputs } from "./StubForm.jsx";
 import { ResultTabs } from "./ResultView.jsx";
+import { ASSEMBLY_LEGEND, assemblyLine } from "../assembly.js";
+import { materialForInputs } from "../material.js";
 
-export default function Workbench({ catalog, test, setTest, material, beamConfig, draft, setDraft, onBack }) {
+export default function Workbench({ catalog, refreshCatalog, test, setTest, material, beamConfig, draft, setDraft, onBack }) {
   const type = test.test_type;
   const isBeam = type === "beam";
 
@@ -18,7 +20,10 @@ export default function Workbench({ catalog, test, setTest, material, beamConfig
   }, [draft, isBeam, beamConfig, material, catalog]);
   const set = (k, v) => setDraft({ ...d, [k]: v });
 
-  const inputs = useMemo(() => (isBeam ? beamInputs(d, beamConfig) : stubInputs(d)), [d, isBeam, beamConfig]);
+  // material constants: the saved ones when a saved test is open, else those from Material Setup
+  const mat = useMemo(() => d.material || materialForInputs(material), [d.material, material]);
+  const inputs = useMemo(() => ({ ...(isBeam ? beamInputs(d, beamConfig) : stubInputs(d)), material: mat }),
+                         [d, isBeam, beamConfig, mat]);
   const inputsKey = JSON.stringify(inputs);
 
   const [result, setResult] = useState(null);           // {view, summary, key}
@@ -64,6 +69,7 @@ export default function Workbench({ catalog, test, setTest, material, beamConfig
       setResult({ view: r.view, summary: r.run.summary, key: inputsKey });
       setSaved(r);
       await refreshTest();
+      if (r.catalog_added?.length) await refreshCatalog();
       return r;
     } catch (e) {
       setError({ message: e.message, missing: e.missing });
@@ -73,12 +79,12 @@ export default function Workbench({ catalog, test, setTest, material, beamConfig
     }
   }
 
-  async function report(withGraph) {
+  async function report(kind) {
     const s = await save();
     if (!s) return;
     setBusy("report");
     try {
-      const rep = await api.createReport(s.run.id, withGraph);
+      const rep = await api.createReport(s.run.id, kind);
       const blob = await api.reportBlob(rep.id);
       saveBlob(blob, rep.filename);
       setProv({ ...rep, summary: s.run.summary });
@@ -98,7 +104,9 @@ export default function Workbench({ catalog, test, setTest, material, beamConfig
       const { config, client, ...rest } = r.inputs;
       setDraft(rest);
       const c = await api.calc(type, r.inputs);
-      setResult({ view: c.view, summary: c.summary, key: JSON.stringify(isBeam ? beamInputs(rest, beamConfig) : stubInputs(rest)) });
+      const m = rest.material || materialForInputs(material);
+      setResult({ view: c.view, summary: c.summary,
+                  key: JSON.stringify({ ...(isBeam ? beamInputs(rest, beamConfig) : stubInputs(rest)), material: m }) });
       if (!r.same_version) {
         setError({ message: `Revision ${r.revision} was calculated with software v${r.software_version}. ` +
                            "The result shown here is from the current version; to reproduce the original exactly, open it on the " +
@@ -129,8 +137,15 @@ export default function Workbench({ catalog, test, setTest, material, beamConfig
             {TEST_NAMES[type]} <span style={{ fontWeight: 500, color: COLORS.inkMuted }}>— {test.client.name}</span>
           </div>
           {isBeam && beamConfig && (
-            <div style={{ fontFamily: fontMono, fontSize: 11, color: COLORS.inkMuted, marginTop: 2 }}>
-              {beamConfig.code} · {beamConfig.upright?.label} · {beamConfig.beam?.label} · {beamConfig.connector?.label} · No. of tests {beamConfig.tests}
+            <div style={{ marginTop: 6, display: "flex", gap: 14, alignItems: "baseline", flexWrap: "wrap" }}>
+              <span title={ASSEMBLY_LEGEND}
+                    style={{ fontFamily: fontMono, fontSize: 14, fontWeight: 700, color: COLORS.ink, background: COLORS.accentSoft,
+                             border: `1px solid ${COLORS.accent}`, borderRadius: 3, padding: "3px 8px" }}>
+                {assemblyLine(beamConfig)}
+              </span>
+              <span style={{ fontFamily: fontMono, fontSize: 11, color: COLORS.inkMuted }}>
+                {ASSEMBLY_LEGEND} · {beamConfig.code} · No. of tests {beamConfig.tests}
+              </span>
             </div>
           )}
         </div>
@@ -156,8 +171,8 @@ export default function Workbench({ catalog, test, setTest, material, beamConfig
       {/* ---- split: inputs | results ---- */}
       <div style={{ flex: 1, display: "grid", gridTemplateColumns: "minmax(420px, 44%) 1fr", minHeight: 0 }}>
         <div className="vmtm-scroll" style={{ overflow: "auto", padding: "18px 18px 40px 22px", borderRight: `1px solid ${COLORS.border}` }}>
-          {isBeam ? <BeamForm d={d} set={set} beamConfig={beamConfig} catalog={catalog} missing={missing} />
-                  : <StubForm mode={type} d={d} set={set} catalog={catalog} missing={missing} />}
+          {isBeam ? <BeamForm d={d} set={set} beamConfig={beamConfig} catalog={catalog} missing={missing} mat={mat} />
+                  : <StubForm mode={type} d={d} set={set} catalog={catalog} missing={missing} mat={mat} />}
         </div>
 
         <div className="vmtm-scroll" style={{ overflow: "auto", padding: "18px 24px 40px" }}>
@@ -195,10 +210,12 @@ export default function Workbench({ catalog, test, setTest, material, beamConfig
 function ReportBar({ busy, onReport, downloads, onCsv }) {
   return (
     <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginBottom: 14 }}>
-      <PrimaryButton small onClick={() => onReport(true)} disabled={!!busy}>
-        {busy === "report" ? <Spinner size={12} /> : "📄 Report with graph (PDF)"}
+      <PrimaryButton small onClick={() => onReport("internal")} disabled={!!busy}>
+        {busy === "report" ? <Spinner size={12} /> : "📄 Internal Report (PDF)"}
       </PrimaryButton>
-      <GhostButton small onClick={() => onReport(false)} disabled={!!busy}>📄 Report without graph (PDF)</GhostButton>
+      <PrimaryButton small onClick={() => onReport("external")} disabled={!!busy}>
+        {busy === "report" ? <Spinner size={12} /> : "📄 External Report — for Client (PDF)"}
+      </PrimaryButton>
       <span style={{ flex: 1 }} />
       {downloads.map((dl) => (
         <GhostButton key={dl.filename} small onClick={() => onCsv(dl)}>📥 {dl.label}</GhostButton>
@@ -212,7 +229,7 @@ function Provenance({ prov }) {
   return (
     <TechFrame className="vmtm-enter-fast" style={{ marginBottom: 18 }}>
       <div style={{ border: `1px solid ${COLORS.accent}`, background: COLORS.accentSoft, padding: "14px 18px" }}>
-        <Eyebrow>Report {prov.report_no} downloaded · {prov.filename}</Eyebrow>
+        <Eyebrow>{prov.kind === "external" ? "External Report (for Client)" : "Internal Report"} {prov.report_no} downloaded · {prov.filename}</Eyebrow>
         <ul style={{ margin: "8px 0 0", paddingLeft: 18, fontSize: 12.5, lineHeight: 1.65, color: COLORS.ink }}>
           <li>Every PDF carries a footer like: <span style={{ fontFamily: fontMono, color: COLORS.accent }}>{prov.footer}</span></li>
           <li>The saved project (all inputs) and the exact software version are stored on the NAS.</li>

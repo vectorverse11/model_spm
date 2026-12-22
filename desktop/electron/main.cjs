@@ -29,7 +29,7 @@ function createWindow() {
     minHeight: 700,
     show: false,
     backgroundColor: "#F7F6F3",
-    title: "VMTM — Virtual Material Testing Machine",
+    title: "VMTM",
     icon: path.join(__dirname, "..", "build", "icon.png"),
     webPreferences: {
       preload: path.join(__dirname, "preload.cjs"),

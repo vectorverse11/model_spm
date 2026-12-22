@@ -1,7 +1,8 @@
 """
 Beam Stiffness Test (CBFEM) — PDF report.
 
-    build_report(inp, res, increment, info, with_graph=True, footer_line=None, date_text=None)
+    build_report(inp, res, increment, info, with_graph=True, footer_line=None, date_text=None,
+                 kind="internal", project_no=None)
 
 info: {"client", "upright", "beam", "connector", "steel", "code", "tests"} (text shown in the
 header and the input table). Uses the same fonts and table style as the stub column report.
@@ -21,7 +22,8 @@ from reportlab.platypus import (KeepTogether, Paragraph, SimpleDocTemplate, Spac
                                 Table, TableStyle)
 
 from cbfem import BEAM_LENGTH, E, G, LOAD_ARM, NU, X_D2, X_D3  # noqa: E402
-from stub_report import GREEN, LINE, NAVY, _fonts, _png, _scaled, _table  # noqa: E402
+from stub_report import (COMPANY, GREEN, KIND_TITLES, LINE, NAVY, _fonts, _png, _scaled,  # noqa: E402
+                         _table, report_header)
 
 
 def curves_figure(res, increment):
@@ -52,36 +54,32 @@ def curves_figure(res, increment):
 
 
 def build_report(inp, res, increment, info, with_graph=True, footer_line=None,
-                 date_text=None) -> bytes:
+                 date_text=None, kind="internal", project_no=None) -> bytes:
+    """kind: "internal" (everything: project number, component stiffness values) or
+    "external" (for the client). Component stiffness formulas are not printed."""
     _fonts()
     buf = io.BytesIO()
     W_page, _ = A4
     margin = 16 * mm
     cw = W_page - 2 * margin
-    title = ParagraphStyle("t", fontName="RPT-B", fontSize=20, leading=24, textColor=colors.white)
-    sub = ParagraphStyle("s", fontName="RPT", fontSize=9, leading=12,
-                         textColor=colors.HexColor("#dbe6f1"))
     h2 = ParagraphStyle("h2", fontName="RPT-B", fontSize=11.5, leading=15,
                         textColor=colors.HexColor(NAVY), spaceBefore=10, spaceAfter=5)
     cell = ParagraphStyle("c", fontName="RPT", fontSize=8, leading=9.6)
     small = ParagraphStyle("sm", fontName="RPT", fontSize=7.8, leading=10,
                            textColor=colors.HexColor("#5b6b7b"))
-    name = "Beam Stiffness Test Report"
-    story = []
+    test_name = "Beam Stiffness Test"
+    name = f"{test_name} — {KIND_TITLES.get(kind, 'Report')}"
+    story = report_header(cw, test_name,
+                          "Virtual CBFEM test of the hook-connector joint (upright + beam + hook "
+                          f"connector) · a = {LOAD_ARM:g} mm, l = {BEAM_LENGTH:g} mm, "
+                          f"D2 @ {X_D2:g} mm, D3 @ {X_D3:g} mm", kind)
 
-    head = Table([[Paragraph(name, title)],
-                  [Paragraph("Virtual CBFEM test of the hook-connector joint (upright + beam + hook "
-                             f"connector) · a = {LOAD_ARM:g} mm, l = {BEAM_LENGTH:g} mm, "
-                             f"D2 @ {X_D2:g} mm, D3 @ {X_D3:g} mm", sub)]], colWidths=[cw])
-    head.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, -1), colors.HexColor(NAVY)),
-                              ("LEFTPADDING", (0, 0), (-1, -1), 12),
-                              ("TOPPADDING", (0, 0), (0, 0), 12),
-                              ("BOTTOMPADDING", (0, -1), (-1, -1), 11)]))
-    story += [head, Spacer(1, 8)]
-
+    internal = kind == "internal"
     meta = _table([["Client", info.get("client") or "—", "Date",
                     date_text or date.today().strftime("%d %b %Y")],
-                   ["Specimen code", info.get("code") or "—", "Load step", f"{increment:g} kN"]],
+                   ["Specimen code", info.get("code") or "—",
+                    "Project" if internal and project_no else "",
+                    project_no if internal and project_no else ""]],
                   [28 * mm, cw / 2 - 28 * mm, 24 * mm, cw / 2 - 24 * mm], header=False, zebra=False)
     meta.setStyle(TableStyle([("FONT", (0, 0), (0, -1), "RPT-B", 9),
                               ("FONT", (2, 0), (2, -1), "RPT-B", 9),
@@ -94,6 +92,8 @@ def build_report(inp, res, increment, info, with_graph=True, footer_line=None,
         ("Assembly", "Upright", info.get("upright") or "—"),
         ("Assembly", "Beam", info.get("beam") or "—"),
         ("Assembly", "Hook connector", info.get("connector") or "—"),
+        *([("Assembly", "Dimensions (mm)", info["dims"]),
+           ("Assembly", "", info.get("dims_legend") or "")] if info.get("dims") else []),
         ("Assembly", "Steel", info.get("steel") or "—"),
         ("Material", "E · G · ν", f"{E:,.0f} N/mm² · {G:,.0f} N/mm² · {NU}"),
         ("Geometry", "H (= h) · t_p", f"{inp.H:g} mm · {inp.t_p:g} mm"),
@@ -114,14 +114,14 @@ def build_report(inp, res, increment, info, with_graph=True, footer_line=None,
         last = grp
     story.append(_table(t_rows, [30 * mm, 48 * mm, cw - 78 * mm], size=8))
 
-    story.append(Paragraph("Component stiffness", h2))
-    c_rows = [["Component", "Formula", "Working", "K"]]
-    for c in res["components"]:
-        unit = "N/rad" if c["C"] == "C4" else "N/mm"
-        c_rows.append([Paragraph(f"{c['C']} {c['Component']}", cell), Paragraph(c["Formula"], cell),
-                       Paragraph(c["Working"], cell), Paragraph(f"{c['K']:,.2f} {unit}", cell)])
-    story.append(_table(c_rows, [38 * mm, 40 * mm, cw - 38 * mm - 40 * mm - 30 * mm, 30 * mm],
-                        size=8))
+    if internal:
+        story.append(Paragraph("Component stiffness", h2))
+        c_rows = [["Component", "Stiffness K"]]
+        for c in res["components"]:
+            unit = "N/rad" if c["C"] == "C4" else "N/mm"
+            c_rows.append([Paragraph(f"{c['C']} {c['Component']}", cell),
+                           Paragraph(f"{c['K']:,.2f} {unit}", cell)])
+        story.append(_table(c_rows, [95 * mm, cw - 95 * mm], size=8))
 
     r_rows = [["Result", "Value"],
               ["Max deflection δ_max = P·a²(3l − a)/(6·E·I_b)", f"{res['delta_max']:.4f} mm"],
@@ -145,7 +145,7 @@ def build_report(inp, res, increment, info, with_graph=True, footer_line=None,
         story.append(KeepTogether([
             Paragraph("Curves", h2),
             _scaled(_png(curves_figure(res, increment)), cw),
-            Paragraph(f"Load rises from 0 in {increment:g} kN steps until D1 reaches δ_max. "
+            Paragraph("Load rises from 0 until D1 reaches δ_max. "
                       "M–θ: slope S_j,ini up to ⅔·M, then straight to the stop point where the "
                       "secant is S_j = S_j,ini / 2.", small)]))
 
@@ -160,11 +160,11 @@ def build_report(inp, res, increment, info, with_graph=True, footer_line=None,
         c.line(margin, 11 * mm, W_page - margin, 11 * mm)
         c.setFont("RPT", 7.5)
         c.setFillColor(colors.HexColor("#7b8a99"))
-        c.drawString(margin, 7 * mm, footer_line or f"Virtual SPM · {name}")
+        c.drawString(margin, 7 * mm, footer_line or f"{COMPANY} · {name}")
         c.drawRightString(W_page - margin, 7 * mm, f"Page {d.page}")
         c.restoreState()
 
     SimpleDocTemplate(buf, pagesize=A4, leftMargin=margin, rightMargin=margin,
                       topMargin=14 * mm, bottomMargin=16 * mm, title=name,
-                      author="Virtual SPM").build(story, onFirstPage=footer, onLaterPages=footer)
+                      author=COMPANY).build(story, onFirstPage=footer, onLaterPages=footer)
     return buf.getvalue()

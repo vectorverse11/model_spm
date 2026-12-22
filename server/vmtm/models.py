@@ -84,6 +84,7 @@ class SteelGrade(Base):
     __tablename__ = "steel_grades"
     id: Mapped[int] = mapped_column(primary_key=True)
     grade: Mapped[str] = mapped_column(String(30), unique=True)
+    code: Mapped[str] = mapped_column(String(10), default="IS")      # IS | EN (design code)
     tensile: Mapped[float] = mapped_column(Float)              # Rm, MPa
     y_lt20: Mapped[float] = mapped_column(Float)               # ReH, t < 20 mm
     y_20_40: Mapped[float] = mapped_column(Float)              # ReH, 20 <= t <= 40 mm
@@ -141,6 +142,7 @@ class Report(Base):
     report_no: Mapped[str] = mapped_column(String(20), unique=True)     # R-0007
     run_id: Mapped[int] = mapped_column(ForeignKey("test_runs.id", ondelete="CASCADE"), index=True)
     with_graph: Mapped[bool] = mapped_column(Boolean, default=True)
+    kind: Mapped[str] = mapped_column(String(20), default="internal")   # internal | external
     filename: Mapped[str] = mapped_column(String(200))
     footer: Mapped[str] = mapped_column(Text)
     pdf: Mapped[bytes] = mapped_column(LargeBinary)

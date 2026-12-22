@@ -10,6 +10,7 @@ import ClientStep from "./pages/ClientStep.jsx";
 import BeamConfig from "./pages/BeamConfig.jsx";
 import Workbench from "./pages/Workbench.jsx";
 import markUrl from "./assets/mark.png";
+import { initialMaterial } from "./material.js";
 
 
 export default function App() {
@@ -21,7 +22,7 @@ export default function App() {
 
   // flow state
   const [step, setStep] = useState("material");          // material | select-test | client | beam-config | workbench
-  const [material, setMaterial] = useState({ type: "Steel", grade: "", custom: null });
+  const [material, setMaterial] = useState(initialMaterial);
   const [testType, setTestType] = useState(null);
   const [test, setTest] = useState(null);                 // test record (project) from the server
   const [draft, setDraft] = useState(null);               // inputs being edited (kept across steps)
@@ -43,6 +44,10 @@ export default function App() {
       setMaterial((m) => ({ ...m, grade: m.grade || c.grades[0]?.grade || "" }));
     }).catch((e) => setCatalogError(e.message));
   }, [phase, catalog]);
+
+  async function refreshCatalog() {
+    try { setCatalog(await api.catalog()); } catch (e) { setCatalogError(e.message); }
+  }
 
   function logout() {
     setToken(null);
@@ -76,9 +81,6 @@ export default function App() {
                            background: COLORS.panel, borderBottom: `1px solid ${COLORS.border}`, flex: "0 0 auto" }}>
             <img src={markUrl} alt="" style={{ width: 28, height: 28 }} />
             <div style={{ fontWeight: 800, letterSpacing: "0.02em" }}>VMTM</div>
-            <div style={{ fontFamily: fontMono, fontSize: 11, color: COLORS.inkMuted }}>
-              Virtual Material Testing Machine
-            </div>
             <Crumbs step={step} testType={testType} test={test} onGo={setStep} />
             <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 14, fontSize: 12.5 }}>
               <span style={{ color: COLORS.inkMuted }}>{user?.full_name}</span>
@@ -102,12 +104,12 @@ export default function App() {
               <ClientStep testType={testType} onBack={() => setStep("select-test")} onOpen={openTest} />
             )}
             {catalog && step === "beam-config" && test && (
-              <BeamConfig catalog={catalog} test={test} material={material} initial={beamConfig}
+              <BeamConfig catalog={catalog} refreshCatalog={refreshCatalog} test={test} material={material} initial={beamConfig}
                           onBack={() => setStep("client")}
                           onProceed={(cfg) => { setBeamConfig(cfg); setStep("workbench"); }} />
             )}
             {catalog && step === "workbench" && test && (
-              <Workbench key={test.id} catalog={catalog} test={test}
+              <Workbench key={test.id} catalog={catalog} refreshCatalog={refreshCatalog} test={test}
                          setTest={setTest} material={material} beamConfig={beamConfig}
                          draft={draft} setDraft={setDraft}
                          onBack={() => setStep(test.test_type === "beam" ? "beam-config" : "client")} />
