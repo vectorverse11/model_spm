@@ -16,6 +16,7 @@ from ..db import get_db
 from ..models import Client, Counter, Report, Test, TestRun, User
 from ..security import current_user
 from ..views.common import InputError
+from .catalog import add_sections
 
 router = APIRouter(tags=["records"], dependencies=[Depends(current_user)])
 
@@ -76,7 +77,7 @@ def client_out(c: Client, n_tests: int = None) -> dict:
 
 def report_out(db, rep: Report) -> dict:
     return {"id": rep.id, "report_no": rep.report_no, "run_id": rep.run_id,
-            "with_graph": rep.with_graph, "filename": rep.filename, "footer": rep.footer,
+            "with_graph": rep.with_graph, "kind": rep.kind or "internal", "filename": rep.filename, "footer": rep.footer,
             "sha256": rep.sha256, "created_at": fmt_time(rep.created_at),
             "created_by": _name_of(db, rep.created_by_id)}
 
@@ -203,6 +204,12 @@ def save_run(test_id: int, body: InputsIn, db: Session = Depends(get_db),
     t = _get_test(db, test_id)
     inputs = {**body.inputs, "client": t.client.name}
     ctx, summary = _compute(db, t.test_type, inputs)
+    added = []
+    cfg = inputs.get("config") or {}
+    if t.test_type == "beam" and cfg.get("mode") == "customize" and cfg.get("add_to_catalog"):
+        added = add_sections(db, cfg)
+        if added:
+            db.commit()
     latest = t.runs[-1] if t.runs else None
     if latest and latest.software_version == config.APP_VERSION \
             and _canon(latest.inputs) == _canon(inputs):
@@ -216,6 +223,7 @@ def save_run(test_id: int, body: InputsIn, db: Session = Depends(get_db),
         db.commit()
         created = True
     return {"run": run_out(db, run), "created": created, "project_no": t.project_no,
+            "catalog_added": added,
             "view": engine.view(t.test_type, inputs, ctx)}
 
 
@@ -227,8 +235,11 @@ def get_run(run_id: int, db: Session = Depends(get_db)):
     return {**run_out(db, run, with_inputs=True), "test": test_out(db, run.test)}
 
 
+REPORT_KINDS = {"internal": "Internal", "external": "External"}
+
+
 class ReportIn(BaseModel):
-    with_graph: bool = True
+    kind: str = "internal"            # internal | external (for the client); both with graphs
 
 
 @router.post("/runs/{run_id}/reports")
@@ -242,17 +253,22 @@ def create_report(run_id: int, body: ReportIn, db: Session = Depends(get_db),
                                  f" and this server runs v{config.APP_VERSION}. To reproduce it "
                                  f"exactly, open it on the v{run.software_version} server; or save "
                                  "it again here to create a new revision with the current version.")
+    if body.kind not in REPORT_KINDS:
+        raise HTTPException(422, "Choose the Internal Report or the External Report (for Client).")
     t = run.test
     ctx, _ = _compute(db, t.test_type, run.inputs)
     now = local_now()
     rno = f"R-{next_number(db, 'report'):04d}"
-    footer = (f"Report {rno} · Project {t.project_no} · Software v{run.software_version} · "
-              f"Generated {now.strftime('%d-%m-%Y %H:%M')} by {user.full_name}")
-    data = engine.pdf(t.test_type, run.inputs, ctx, body.with_graph, footer,
-                      now.strftime("%d %b %Y"))
-    fname = (f"{rno}_{t.project_no}_{t.test_type}_rev{run.revision}"
-             f"{'_with_graph' if body.with_graph else ''}.pdf")
-    rep = Report(report_no=rno, run_id=run.id, with_graph=body.with_graph, filename=fname,
+    if body.kind == "internal":
+        footer = (f"Report {rno} · Project {t.project_no} · Software v{run.software_version} · "
+                  f"Generated {now.strftime('%d-%m-%Y %H:%M')} by {user.full_name}")
+    else:
+        footer = f"7 FRAMES Structural Consultants · Report {rno} · {now.strftime('%d-%m-%Y')}"
+    data = engine.pdf(t.test_type, run.inputs, ctx, body.kind, footer,
+                      now.strftime("%d %b %Y"), t.project_no)
+    fname = (f"{rno}_{t.project_no}_{t.test_type}_rev{run.revision}_"
+             f"{REPORT_KINDS[body.kind]}.pdf")
+    rep = Report(report_no=rno, run_id=run.id, with_graph=True, kind=body.kind, filename=fname,
                  footer=footer, pdf=data, sha256=hashlib.sha256(data).hexdigest(),
                  created_by_id=user.id)
     db.add(rep)

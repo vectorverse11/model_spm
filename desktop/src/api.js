@@ -74,6 +74,7 @@ export const api = {
   forgot: (email) => request("POST", "/auth/forgot", { email }),
   reset: (b) => request("POST", "/auth/reset", b),
   catalog: () => request("GET", "/catalog"),
+  removeSection: (kind, id) => request("DELETE", `/catalog/${kind}/${id}`),
   clients: (q = "", testType = "") =>
     request("GET", `/clients?q=${encodeURIComponent(q)}&test_type=${encodeURIComponent(testType)}`),
   createClient: (name) => request("POST", "/clients", { name }),
@@ -84,7 +85,7 @@ export const api = {
   calc: (testType, inputs) => request("POST", `/calc/${testType}`, { inputs }),
   saveRun: (testId, inputs) => request("POST", `/tests/${testId}/runs`, { inputs }),
   run: (id) => request("GET", `/runs/${id}`),
-  createReport: (runId, withGraph) => request("POST", `/runs/${runId}/reports`, { with_graph: withGraph }),
+  createReport: (runId, kind) => request("POST", `/runs/${runId}/reports`, { kind }),
   async reportBlob(reportId) {
     const res = await request("GET", `/reports/${reportId}/pdf`, undefined, { raw: true });
     return res.blob();

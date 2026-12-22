@@ -3,7 +3,6 @@ import { Alert, COLORS, Calc, Field, Panel, SectionHead, Segmented, Select, font
 import { f, g, num, pos } from "../fmt.js";
 
 /* Stub Column Test and Column Buckling Test — inputs, as on the Streamlit page. */
-const E = 210000, NU = 0.3, G = E / (2 * (1 + NU));
 export const CUSTOM = "Customize...";
 
 export const stubLabels = (column) => ({
@@ -33,14 +32,14 @@ export const stubLabels = (column) => ({
 });
 
 const NUMERIC = ["W", "D", "t", "lip", "c", "cg_x", "pitch", "n_web", "d_web", "n_fl", "d_fl", "cap_W", "cap_t",
-                 "base_W", "base_t", "fy", "gamma_M0", "e_alt2", "ecc", "K_custom", "K", "I_user", "A_user",
+                 "base_W", "base_t", "fy", "gamma_M0", "e_alt2", "ecc", "K_custom", "I_user", "A_user",
                  "least_count", "increment"];
 
 export function stubDefaults(material) {
   const custom = material.grade === "custom";
   return {
     grade: custom ? CUSTOM : material.grade, fy: custom ? String(material.custom?.yLt20 || "") : "",
-    cg_mode: "calc", alternative: 1, distortional: false, e_alt2: "0", ecc: "0", k_index: 5, K: "0.5",
+    cg_mode: "calc", alternative: 1, e_alt2: "0", ecc: "0", k_index: 5,
     ia_mode: "calc",
   };
 }
@@ -50,14 +49,14 @@ export function stubInputs(d) {
   for (const k of NUMERIC) out[k] = num(d[k]);
   out.grade = d.grade;
   out.cg_mode = d.cg_mode;
-  out.alternative = Number(d.alternative);
-  out.distortional = !!d.distortional;
+  out.alternative = Number(d.alternative) === 2 ? 2 : 1;      // Alternative 3 was removed
   out.k_index = Number(d.k_index);
   out.ia_mode = d.ia_mode;
   return out;
 }
 
-export default function StubForm({ mode, d, set, catalog, missing }) {
+export default function StubForm({ mode, d, set, catalog, missing, mat }) {
+  const E = mat.E, NU = mat.nu, G = E / (2 * (1 + NU));
   const column = mode === "column";
   const L = stubLabels(column);
   const F = (k, extra = {}) => (
@@ -66,7 +65,7 @@ export default function StubForm({ mode, d, set, catalog, missing }) {
   const v = Object.fromEntries(NUMERIC.map((k) => [k, num(d[k])]));
   const W = pos(d.W), D = pos(d.D), t = pos(d.t), c = pos(d.c), cap_t = pos(d.cap_t), base_t = pos(d.base_t);
   const lip = v.lip !== null && v.lip >= 0 ? v.lip : null;
-  const alt = Number(d.alternative);
+  const alt = Number(d.alternative) === 2 ? 2 : 1;
 
   // CG by the standard formula
   let cgLine = null;
@@ -88,7 +87,7 @@ export default function StubForm({ mode, d, set, catalog, missing }) {
   // K
   const kf = catalog.k_factors;
   const kIdx = Number(d.k_index);
-  const K = column ? (alt === 3 ? pos(d.K) : kIdx < 0 ? pos(d.K_custom) : kf[kIdx]?.K) : null;
+  const K = column ? (kIdx < 0 ? pos(d.K_custom) : kf[kIdx]?.K) : null;
   const L_txt = K && Ltot ? <>K·L = {g(K)} × {g(Ltot)} = <b>{f(K * Ltot, 1)} mm</b></> : K ? <>Effective length = {g(K)} L</> : null;
 
   return (
@@ -113,10 +112,13 @@ export default function StubForm({ mode, d, set, catalog, missing }) {
 
       <Panel>
         <div style={grid(200, 16)}>
-          <div><SectionHead>Cap Plate (a)</SectionHead><div style={{ display: "grid", gap: 10 }}>{F("cap_W")}{F("cap_t")}</div></div>
-          <div><SectionHead>Base Plate (b)</SectionHead><div style={{ display: "grid", gap: 10 }}>{F("base_W")}{F("base_t")}</div></div>
+          <div><SectionHead>Cap Plate (a)</SectionHead><div style={{ display: "grid", gap: 10 }}>
+            <AutoField label="Cap length (mm) — calculated" value={capL} />{F("cap_W")}{F("cap_t")}</div></div>
+          <div><SectionHead>Base Plate (b)</SectionHead><div style={{ display: "grid", gap: 10 }}>
+            <AutoField label="Base length (mm) — calculated" value={capL} />{F("base_W")}{F("base_t")}</div></div>
         </div>
-        {capL && <Calc>Cap Depth = Base Depth = W + 2 × base thickness = {g(W)} + 2 × {g(base_t)} = <b>{g(capL)} mm</b></Calc>}
+        {capL ? <Calc>Cap length = Base length = W + 2 × base thickness = {g(W)} + 2 × {g(base_t)} = <b>{g(capL)} mm</b></Calc>
+              : <div style={{ fontSize: 11.5, color: COLORS.inkMuted, marginTop: 8 }}>Cap length and base length = W + 2 × base thickness — filled in once W and the base thickness are entered.</div>}
         {Ltot && (column ? (
           <Calc>L = L1 + 2 × a + 2 × b = {g(c)} + 2 × {g(cap_t)} + 2 × {g(base_t)} = <b>{g(Ltot)} mm</b> (a = cap plate thickness, b = base plate thickness)</Calc>
         ) : (
@@ -138,7 +140,7 @@ export default function StubForm({ mode, d, set, catalog, missing }) {
           <Calc>Yield stress <b>f_y = {g(fyGrade)} N/mm²</b> (ReH for t {band}) · Rm = {gr.tensile} N/mm² · elongation {gr.elongation} %</Calc>
         )}
         <div style={{ fontSize: 11.5, color: COLORS.inkMuted, marginTop: 8 }}>
-          Fixed: E = {f(E, 0)} N/mm² · G = {f(G, 0)} N/mm² · ν = {NU}
+          {mat.type} — material constants (Material Setup): E = {f(E, 0)} N/mm² · G = E / [2(1+ν)] = {f(G, 0)} N/mm² · ν = {NU}
         </div>
       </Panel>
 
@@ -148,8 +150,7 @@ export default function StubForm({ mode, d, set, catalog, missing }) {
           Test arrangement / method
         </div>
         <div style={{ display: "grid", gap: 6, marginBottom: 8 }}>
-          {[[1, "Alternative 1 — ball bearings"], [2, "Alternative 2 — clamped platen"],
-            [3, "Alternative 3 — CUFSM + DSM (finite strip + Direct Strength Method)"]].map(([a, label]) => (
+          {[[1, "Alternative 1 — ball bearings"], [2, "Alternative 2 — clamped platen"]].map(([a, label]) => (
             <label key={a} style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 13, cursor: "pointer" }}>
               <input type="radio" name={`alt-${mode}`} checked={alt === a} onChange={() => set("alternative", a)} />
               {label}
@@ -160,21 +161,12 @@ export default function StubForm({ mode, d, set, catalog, missing }) {
           {column ? (
             <>All alternatives: flexural and torsional buckling lengths = <b>K·L</b> (K from the end conditions below, L = L1 + 2a + 2b).<br />
               Alt 1: load position between the gross and net centroid, adjusted for the maximum failure load.<br />
-              Alt 2: eccentricity e as entered (0 = concentric).<br />
-              Alt 3: finite strip signature curve gives the local (and distortional) buckling stress; Direct Strength Method (AISI S100, with holes) gives the strength; concentric load.</>
+              Alt 2: eccentricity e as entered (0 = concentric).</>
           ) : (
             <>Alt 1: flexural buckling length = b, torsional = c/2; load position between the gross and net centroid, adjusted for the maximum failure load.<br />
-              Alt 2: flexural and torsional buckling lengths = c (full length); eccentricity e as entered (0 = concentric).<br />
-              Alt 3: finite strip signature curve gives the local (and distortional) buckling stress; Direct Strength Method (AISI S100, with holes) gives the strength; global lengths = c; concentric load.</>
+              Alt 2: flexural and torsional buckling lengths = c (full length); eccentricity e as entered (0 = concentric).</>
           )}
         </div>
-        {alt === 3 && (
-          <label style={{ display: "flex", gap: 8, fontSize: 13, marginBottom: 10, cursor: "pointer" }}
-                 title="EN 15512 says the stub column test is not used to observe distortional buckling. Tick to let DSM P_nd govern if lower.">
-            <input type="checkbox" checked={!!d.distortional} onChange={(e) => set("distortional", e.target.checked)} />
-            Include distortional buckling in the strength (DSM P_nd)
-          </label>
-        )}
         {alt === 2 && (
           <div style={{ maxWidth: 360, marginBottom: 10 }}>
             <Field label="Eccentricity e of the load (mm) — Alternative 2 (0 = concentric)" value={d.e_alt2}
@@ -188,7 +180,7 @@ export default function StubForm({ mode, d, set, catalog, missing }) {
               <Field label="Eccentricity e of the load from the CG (mm) — for the eccentric load curve" value={d.ecc}
                      onChange={(x) => set("ecc", x)} missing={num(d.ecc) !== null && num(d.ecc) < 0} />
             </div>
-            {alt !== 3 ? (
+            {(
               <>
                 <Field label="Effective length factor K — end conditions of the column (Euler: σ_cr = π²E / (K·L/r)²)"
                        hint="Option format: one end (translation, rotation) — other end (translation, rotation). K follows IS 800 : 2007, Table 11.">
@@ -212,11 +204,6 @@ export default function StubForm({ mode, d, set, catalog, missing }) {
                   </div>
                 ) : K ? <KCard K={K} L_txt={L_txt} custom /> : null}
               </>
-            ) : (
-              <div style={{ maxWidth: 360 }}>
-                {F("K", { hint: "Buckling lengths L_F = L_T = K·L (sets N_b,Rd) and the Euler P_cr for the eccentric load. 0.5 = ideal fixed ends; 1.0 = pinned ends.",
-                          missing: missing.includes(L.K) || (pos(d.K) !== null && pos(d.K) < 0.01) })}
-              </div>
             )}
 
             <div>
@@ -263,5 +250,17 @@ function KCard({ K, L_txt, custom, children }) {
       {L_txt && <div style={{ fontSize: 12.5 }}>{L_txt}</div>}
       <div style={{ fontSize: 11.5, color: "#5a6470", marginTop: 4 }}>Buckling lengths L_F = L_T = K·L → N_cr → λ̄ → χ → N_b,Rd</div>
     </div>
+  );
+}
+
+function AutoField({ label, value }) {
+  return (
+    <label style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+      <span style={{ fontFamily: fontMono, fontSize: 11, color: COLORS.inkMuted }}>{label}</span>
+      <input readOnly tabIndex={-1} value={value ? String(Math.round(value * 1e6) / 1e6) : ""} placeholder="auto"
+             aria-label={label}
+             style={{ padding: "7px 9px", border: `1px solid ${COLORS.border}`, borderRadius: 2, background: COLORS.disabled,
+                      fontSize: 13, fontWeight: 700, color: COLORS.ink }} />
+    </label>
   );
 }

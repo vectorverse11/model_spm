@@ -389,7 +389,7 @@ export function CodeReference({ code, tableName, clauses }) {
 }
 
 /* Grade dropdown shared by both lookup tables — always ends with a Customize option */
-export function GradeSelect({ value, onChange, grades }) {
+export function GradeSelect({ value, onChange, grades, allowCustom = true }) {
   return (
     <select
       style={{ ...controlBase, maxWidth: 220, cursor: "pointer" }}
@@ -401,7 +401,7 @@ export function GradeSelect({ value, onChange, grades }) {
           {g}
         </option>
       ))}
-      <option value="custom">Customize…</option>
+      {allowCustom && <option value="custom">Customize…</option>}
     </select>
   );
 }
@@ -476,6 +476,13 @@ export const GLOBAL_CSS = `
   select:focus, input:focus { outline: 2px solid ${COLORS.accent}; outline-offset: 1px; }
   select:hover, input:hover { border-color: ${COLORS.borderStrong}; }
   input[type=number]::-webkit-inner-spin-button { opacity: 0.4; }
+  .vmtm-back { transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease, box-shadow 0.12s ease; }
+  .vmtm-back:hover, .vmtm-back:focus-visible { background: ${COLORS.accentSoft} !important; border-color: ${COLORS.accent} !important;
+    color: ${COLORS.accent} !important; box-shadow: 0 0 0 2px ${COLORS.accent}33; outline: none; }
+  .vmtm-back:active { background: ${COLORS.accent} !important; color: #fff !important; }
+  .vmtm-metric { transition: border-color 0.12s ease, box-shadow 0.12s ease, transform 0.08s ease; }
+  .vmtm-metric:not(:disabled):hover { box-shadow: 0 4px 12px rgba(0,0,0,0.07); border-color: ${COLORS.accent} !important; }
+  .vmtm-metric:focus-visible { outline: 2px solid ${COLORS.accent}; outline-offset: 2px; }
   .vmtm-row { transition: background 0.12s ease; cursor: pointer; }
   .vmtm-row:hover { background: ${COLORS.accentSoft}; }
   .vmtm-md p { margin: 0 0 8px; }
@@ -489,11 +496,10 @@ export const GLOBAL_CSS = `
 
 export function BackLink({ children, onClick }) {
   return (
-    <button
-      onClick={onClick}
-      style={{ fontFamily: fontMono, fontSize: 11, color: COLORS.inkMuted, background: "none", border: "none",
-               cursor: "pointer", padding: 0, marginBottom: 12 }}
-    >
+    <button onClick={onClick} className="vmtm-back"
+            style={{ fontFamily: fontMono, fontSize: 12, fontWeight: 600, color: COLORS.ink, background: COLORS.panel,
+                     border: `1px solid ${COLORS.borderStrong}`, borderRadius: 3, cursor: "pointer",
+                     padding: "5px 12px", marginBottom: 12 }}>
       {children}
     </button>
   );

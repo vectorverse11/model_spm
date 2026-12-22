@@ -19,20 +19,61 @@ function Note({ kind, text }) {
   return <Md text={text} style={{ ...s, padding: "10px 12px", borderRadius: 4, marginBottom: 12 }} />;
 }
 
+/* value "1,651,109.541 kN·m/rad" -> ["1,651,109.541", "kN·m/rad"] */
+function splitValue(v) {
+  const m = String(v ?? "").match(/^\s*([−+-]?[\d,]*\.?\d+(?:e[+-]?\d+)?)\s*(.*)$/i);
+  return m ? [m[1], m[2]] : [String(v ?? ""), ""];
+}
+
+/* Result boxes: same size, value and unit only; the formula opens when a box is clicked. */
 function Metrics({ items }) {
+  const [open, setOpen] = useState(null);
+  const sel = open !== null ? items[open] : null;
   return (
-    <div style={{ display: "grid", gridTemplateColumns: `repeat(auto-fit, minmax(190px, 1fr))`, gap: 10, marginBottom: 14 }}>
-      {items.map((m) => (
-        <div key={m.label}
-             style={{ background: m.highlight ? "rgba(30,123,69,0.07)" : COLORS.panel,
-                      border: m.highlight ? `2px solid ${GREEN}` : `1px solid ${COLORS.border}`,
-                      borderRadius: 6, padding: "10px 12px", minWidth: 0 }}>
-          <div style={{ fontFamily: fontMono, fontSize: 11, color: COLORS.inkMuted, lineHeight: 1.35 }}>{m.label}</div>
-          <div style={{ fontSize: 22, fontWeight: 800, color: m.highlight ? GREEN : COLORS.ink, margin: "4px 0 6px",
-                        fontFamily: fontSans }}>{m.value}</div>
-          {m.help && <Md text={m.help} style={{ fontSize: 11.5, color: COLORS.inkMuted, lineHeight: 1.5 }} />}
+    <div style={{ marginBottom: 14 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))", gap: 10 }}>
+        {items.map((m, i) => {
+          const [num, unit] = splitValue(m.value);
+          const active = open === i;
+          const hl = m.highlight;
+          return (
+            <button key={m.label} type="button" className="vmtm-metric" aria-expanded={active}
+                    onClick={() => setOpen(active ? null : i)} disabled={!m.help}
+                    title={m.help ? (active ? "Hide the formula" : "Show the formula") : undefined}
+                    style={{ textAlign: "left", font: "inherit", cursor: m.help ? "pointer" : "default",
+                             display: "flex", flexDirection: "column", justifyContent: "space-between", minHeight: 112,
+                             background: hl ? "rgba(30,123,69,0.07)" : COLORS.panel,
+                             border: `${active || hl ? 2 : 1}px solid ${active ? COLORS.accent : hl ? GREEN : COLORS.border}`,
+                             borderRadius: 6, padding: active || hl ? "9px 11px" : "10px 12px", minWidth: 0, color: COLORS.ink }}>
+              <div style={{ fontFamily: fontMono, fontSize: 10.5, color: COLORS.inkMuted, lineHeight: 1.35, letterSpacing: "0.01em" }}>
+                {m.label}
+              </div>
+              <div style={{ margin: "8px 0 4px", lineHeight: 1.1, overflowWrap: "anywhere" }}>
+                <span style={{ fontSize: num.length > 12 ? 19 : 23, fontWeight: 800, color: hl ? GREEN : COLORS.ink, fontFamily: fontSans }}>
+                  {num}
+                </span>
+                {unit && <span style={{ fontSize: 12.5, fontWeight: 600, color: hl ? GREEN : COLORS.inkMuted, marginLeft: 5 }}>{unit}</span>}
+              </div>
+              {m.help && (
+                <div style={{ fontFamily: fontMono, fontSize: 10.5, color: active ? COLORS.accent : COLORS.inkMuted }}>
+                  {active ? "▴ Hide formula" : "ƒ Show formula"}
+                </div>
+              )}
+            </button>
+          );
+        })}
+      </div>
+      {sel && sel.help && (
+        <div className="vmtm-fade" style={{ marginTop: 10, border: `1px solid ${COLORS.accent}`, background: COLORS.accentSoft,
+                                            borderRadius: 6, padding: "10px 14px", display: "flex", gap: 12, alignItems: "flex-start" }}>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ fontFamily: fontMono, fontSize: 10.5, color: COLORS.accent, marginBottom: 4 }}>{sel.label}</div>
+            <Md text={sel.help} style={{ fontSize: 13, color: COLORS.ink, lineHeight: 1.6, overflowWrap: "anywhere" }} />
+          </div>
+          <button type="button" onClick={() => setOpen(null)} aria-label="Close formula"
+                  style={{ border: "none", background: "none", cursor: "pointer", fontSize: 16, color: COLORS.inkMuted, lineHeight: 1 }}>×</button>
         </div>
-      ))}
+      )}
     </div>
   );
 }

@@ -1,71 +1,616 @@
 {
  "UPRIGHT_DATA": [
   {
-   "label": "Upright 90 x 1.4mm",
+   "label": "Upright 90 x 1.4mm (PI0)",
    "type": "90 x 1.4",
    "D": 65.2,
-   "W": 90,
+   "W": 90.0,
    "b": 51.8,
    "t": 1.4,
    "code": "PI0"
   },
   {
-   "label": "Upright 90 x 1.6mm",
+   "label": "Upright 90 x 1.6mm (PI1)",
    "type": "90 x 1.6",
    "D": 65.2,
-   "W": 90,
+   "W": 90.0,
    "b": 51.8,
    "t": 1.6,
    "code": "PI1"
+  },
+  {
+   "label": "Upright 90 x 1.8mm (PI4)",
+   "type": "90 x 1.8",
+   "D": 69.62,
+   "W": 90.0,
+   "b": 51.4,
+   "t": 1.8,
+   "code": "PI4"
+  },
+  {
+   "label": "Upright 90 x 2.0mm (PI6)",
+   "type": "90 x 2.0",
+   "D": 70.0,
+   "W": 90.0,
+   "b": 51.0,
+   "t": 2.0,
+   "code": "PI6"
+  },
+  {
+   "label": "Upright 110 x 2.0mm (PI11)",
+   "type": "110 x 2.0",
+   "D": 71.0,
+   "W": 110.0,
+   "b": 71.0,
+   "t": 2.0,
+   "code": "PI11"
+  },
+  {
+   "label": "Upright 110 x 2.5mm (PI11)",
+   "type": "110 x 2.5",
+   "D": 71.0,
+   "W": 110.0,
+   "b": 71.0,
+   "t": 2.5,
+   "code": "PI11"
+  },
+  {
+   "label": "Upright 120 x 2.0mm (PI12)",
+   "type": "120 x 2.0",
+   "D": 71.0,
+   "W": 120.0,
+   "b": 81.0,
+   "t": 2.0,
+   "code": "PI12"
+  },
+  {
+   "label": "Upright 120 x 2.5mm (PI12)",
+   "type": "120 x 2.5",
+   "D": 71.0,
+   "W": 120.0,
+   "b": 81.0,
+   "t": 2.5,
+   "code": "PI12"
+  },
+  {
+   "label": "Upright 120 x 2.5mm (PI13L)",
+   "type": "120 x 2.5",
+   "D": 101.25,
+   "W": 120.0,
+   "b": 51.0,
+   "t": 2.5,
+   "code": "PI13L"
+  },
+  {
+   "label": "Upright 120 x 2.75mm (PI13H)",
+   "type": "120 x 2.75",
+   "D": 101.25,
+   "W": 120.0,
+   "b": 51.0,
+   "t": 2.75,
+   "code": "PI13H"
+  },
+  {
+   "label": "Upright 120 x 3.0mm (PI13M)",
+   "type": "120 x 3.0",
+   "D": 101.25,
+   "W": 120.0,
+   "b": 51.0,
+   "t": 3.0,
+   "code": "PI13M"
   }
  ],
  "BEAM_DATA": [
   {
    "label": "RFB 80 - 1.2mm",
    "type": "RFB 80",
-   "H": 80,
-   "W": 50,
+   "H": 80.0,
+   "W": 50.0,
    "t": 1.2,
    "code": "ELLI"
   },
   {
    "label": "RFB 80 - 1.4mm",
    "type": "RFB 80",
-   "H": 80,
-   "W": 50,
+   "H": 80.0,
+   "W": 50.0,
    "t": 1.4,
    "code": "LLI"
+  },
+  {
+   "label": "RFB 80 - 1.5mm",
+   "type": "RFB 80",
+   "H": 80.0,
+   "W": 50.0,
+   "t": 1.5,
+   "code": "TI"
+  },
+  {
+   "label": "RFB 80 - 1.6mm",
+   "type": "RFB 80",
+   "H": 80.0,
+   "W": 50.0,
+   "t": 1.6,
+   "code": "LI"
+  },
+  {
+   "label": "RFB 80 - 1.8mm",
+   "type": "RFB 80",
+   "H": 80.0,
+   "W": 50.0,
+   "t": 1.8,
+   "code": "MI"
+  },
+  {
+   "label": "RFB 80 - 2mm",
+   "type": "RFB 80",
+   "H": 80.0,
+   "W": 50.0,
+   "t": 2.0,
+   "code": "HI"
+  },
+  {
+   "label": "RFB90 - 1.2mm",
+   "type": "RFB90",
+   "H": 90.0,
+   "W": 50.0,
+   "t": 1.2,
+   "code": "ELLI"
+  },
+  {
+   "label": "RFB90 - 1.4mm",
+   "type": "RFB90",
+   "H": 90.0,
+   "W": 50.0,
+   "t": 1.4,
+   "code": "LLI"
+  },
+  {
+   "label": "RFB90 - 1.5mm",
+   "type": "RFB90",
+   "H": 90.0,
+   "W": 50.0,
+   "t": 1.5,
+   "code": "TI"
+  },
+  {
+   "label": "RFB90 - 1.6mm",
+   "type": "RFB90",
+   "H": 90.0,
+   "W": 50.0,
+   "t": 1.6,
+   "code": "LI"
+  },
+  {
+   "label": "RFB90 - 1.8mm",
+   "type": "RFB90",
+   "H": 90.0,
+   "W": 50.0,
+   "t": 1.8,
+   "code": "MI"
+  },
+  {
+   "label": "RFB90 - 2mm",
+   "type": "RFB90",
+   "H": 90.0,
+   "W": 50.0,
+   "t": 2.0,
+   "code": "HI"
+  },
+  {
+   "label": "RFB100 - 1.2mm",
+   "type": "RFB100",
+   "H": 100.0,
+   "W": 50.0,
+   "t": 1.2,
+   "code": "ELLI"
+  },
+  {
+   "label": "RFB100 - 1.4mm",
+   "type": "RFB100",
+   "H": 100.0,
+   "W": 50.0,
+   "t": 1.4,
+   "code": "LLI"
+  },
+  {
+   "label": "RFB100 - 1.5mm",
+   "type": "RFB100",
+   "H": 100.0,
+   "W": 50.0,
+   "t": 1.5,
+   "code": "TI"
+  },
+  {
+   "label": "RFB100 - 1.6mm",
+   "type": "RFB100",
+   "H": 100.0,
+   "W": 50.0,
+   "t": 1.6,
+   "code": "LI"
+  },
+  {
+   "label": "RFB100 - 1.8mm",
+   "type": "RFB100",
+   "H": 100.0,
+   "W": 50.0,
+   "t": 1.8,
+   "code": "MI"
+  },
+  {
+   "label": "RFB100 - 2mm",
+   "type": "RFB100",
+   "H": 100.0,
+   "W": 50.0,
+   "t": 2.0,
+   "code": "HI"
+  },
+  {
+   "label": "RFB110 - 1.2mm",
+   "type": "RFB110",
+   "H": 110.0,
+   "W": 50.0,
+   "t": 1.2,
+   "code": "ELLI"
+  },
+  {
+   "label": "RFB110 - 1.4mm",
+   "type": "RFB110",
+   "H": 110.0,
+   "W": 50.0,
+   "t": 1.4,
+   "code": "LLI"
+  },
+  {
+   "label": "RFB110 - 1.5mm",
+   "type": "RFB110",
+   "H": 110.0,
+   "W": 50.0,
+   "t": 1.5,
+   "code": "TI"
+  },
+  {
+   "label": "RFB110 - 1.6mm",
+   "type": "RFB110",
+   "H": 110.0,
+   "W": 50.0,
+   "t": 1.6,
+   "code": "LI"
+  },
+  {
+   "label": "RFB110 - 1.8mm",
+   "type": "RFB110",
+   "H": 110.0,
+   "W": 50.0,
+   "t": 1.8,
+   "code": "MI"
+  },
+  {
+   "label": "RFB110 - 2mm",
+   "type": "RFB110",
+   "H": 110.0,
+   "W": 50.0,
+   "t": 2.0,
+   "code": "HI"
+  },
+  {
+   "label": "RFB120 - 1.2mm",
+   "type": "RFB120",
+   "H": 120.0,
+   "W": 50.0,
+   "t": 1.2,
+   "code": "ELLI"
+  },
+  {
+   "label": "RFB120 - 1.4mm",
+   "type": "RFB120",
+   "H": 120.0,
+   "W": 50.0,
+   "t": 1.4,
+   "code": "LLI"
+  },
+  {
+   "label": "RFB120 - 1.5mm",
+   "type": "RFB120",
+   "H": 120.0,
+   "W": 50.0,
+   "t": 1.5,
+   "code": "TI"
+  },
+  {
+   "label": "RFB120 - 1.6mm",
+   "type": "RFB120",
+   "H": 120.0,
+   "W": 50.0,
+   "t": 1.6,
+   "code": "LI"
+  },
+  {
+   "label": "RFB120 - 1.8mm",
+   "type": "RFB120",
+   "H": 120.0,
+   "W": 50.0,
+   "t": 1.8,
+   "code": "MI"
+  },
+  {
+   "label": "RFB120 - 2mm",
+   "type": "RFB120",
+   "H": 120.0,
+   "W": 50.0,
+   "t": 2.0,
+   "code": "HI"
+  },
+  {
+   "label": "RFB130 - 1.2mm",
+   "type": "RFB130",
+   "H": 130.0,
+   "W": 50.0,
+   "t": 1.2,
+   "code": "ELLI"
+  },
+  {
+   "label": "RFB130 - 1.4mm",
+   "type": "RFB130",
+   "H": 130.0,
+   "W": 50.0,
+   "t": 1.4,
+   "code": "LLI"
+  },
+  {
+   "label": "RFB130 - 1.5mm",
+   "type": "RFB130",
+   "H": 130.0,
+   "W": 50.0,
+   "t": 1.5,
+   "code": "TI"
+  },
+  {
+   "label": "RFB130 - 1.6mm",
+   "type": "RFB130",
+   "H": 130.0,
+   "W": 50.0,
+   "t": 1.6,
+   "code": "LI"
+  },
+  {
+   "label": "RFB130 - 1.8mm",
+   "type": "RFB130",
+   "H": 130.0,
+   "W": 50.0,
+   "t": 1.8,
+   "code": "MI"
+  },
+  {
+   "label": "RFB130 - 2mm",
+   "type": "RFB130",
+   "H": 130.0,
+   "W": 50.0,
+   "t": 2.0,
+   "code": "HI"
+  },
+  {
+   "label": "RFB140 - 1.2mm",
+   "type": "RFB140",
+   "H": 140.0,
+   "W": 50.0,
+   "t": 1.2,
+   "code": "ELLI"
+  },
+  {
+   "label": "RFB140 - 1.4mm",
+   "type": "RFB140",
+   "H": 140.0,
+   "W": 50.0,
+   "t": 1.4,
+   "code": "LLI"
+  },
+  {
+   "label": "RFB140 - 1.5mm",
+   "type": "RFB140",
+   "H": 140.0,
+   "W": 50.0,
+   "t": 1.5,
+   "code": "TI"
+  },
+  {
+   "label": "RFB140 - 1.6mm",
+   "type": "RFB140",
+   "H": 140.0,
+   "W": 50.0,
+   "t": 1.6,
+   "code": "LI"
+  },
+  {
+   "label": "RFB140 - 1.8mm",
+   "type": "RFB140",
+   "H": 140.0,
+   "W": 50.0,
+   "t": 1.8,
+   "code": "MI"
+  },
+  {
+   "label": "RFB140 - 2mm",
+   "type": "RFB140",
+   "H": 140.0,
+   "W": 50.0,
+   "t": 2.0,
+   "code": "HI"
+  },
+  {
+   "label": "RFB150 - 1.2mm",
+   "type": "RFB150",
+   "H": 150.0,
+   "W": 50.0,
+   "t": 1.2,
+   "code": "ELLI"
+  },
+  {
+   "label": "RFB150 - 1.4mm",
+   "type": "RFB150",
+   "H": 150.0,
+   "W": 50.0,
+   "t": 1.4,
+   "code": "LLI"
+  },
+  {
+   "label": "RFB150 - 1.5mm",
+   "type": "RFB150",
+   "H": 150.0,
+   "W": 50.0,
+   "t": 1.5,
+   "code": "TI"
+  },
+  {
+   "label": "RFB150 - 1.6mm",
+   "type": "RFB150",
+   "H": 150.0,
+   "W": 50.0,
+   "t": 1.6,
+   "code": "LI"
+  },
+  {
+   "label": "RFB150 - 1.8mm",
+   "type": "RFB150",
+   "H": 150.0,
+   "W": 50.0,
+   "t": 1.8,
+   "code": "MI"
+  },
+  {
+   "label": "RFB150 - 2mm",
+   "type": "RFB150",
+   "H": 150.0,
+   "W": 50.0,
+   "t": 2.0,
+   "code": "HI"
+  },
+  {
+   "label": "RFB160 - 1.2mm",
+   "type": "RFB160",
+   "H": 160.0,
+   "W": 50.0,
+   "t": 1.2,
+   "code": "ELLI"
+  },
+  {
+   "label": "RFB160 - 1.4mm",
+   "type": "RFB160",
+   "H": 160.0,
+   "W": 50.0,
+   "t": 1.4,
+   "code": "LLI"
+  },
+  {
+   "label": "RFB160 - 1.5mm",
+   "type": "RFB160",
+   "H": 160.0,
+   "W": 50.0,
+   "t": 1.5,
+   "code": "TI"
+  },
+  {
+   "label": "RFB160 - 1.6mm",
+   "type": "RFB160",
+   "H": 160.0,
+   "W": 50.0,
+   "t": 1.6,
+   "code": "LI"
+  },
+  {
+   "label": "RFB160 - 1.8mm",
+   "type": "RFB160",
+   "H": 160.0,
+   "W": 50.0,
+   "t": 1.8,
+   "code": "MI"
+  },
+  {
+   "label": "RFB160 - 2mm",
+   "type": "RFB160",
+   "H": 160.0,
+   "W": 50.0,
+   "t": 2.0,
+   "code": "HI"
+  },
+  {
+   "label": "RFB170 - 1.2mm",
+   "type": "RFB170",
+   "H": 170.0,
+   "W": 50.0,
+   "t": 1.2,
+   "code": "ELLI"
+  },
+  {
+   "label": "RFB170 - 1.4mm",
+   "type": "RFB170",
+   "H": 170.0,
+   "W": 50.0,
+   "t": 1.4,
+   "code": "LLI"
+  },
+  {
+   "label": "RFB170 - 1.5mm",
+   "type": "RFB170",
+   "H": 170.0,
+   "W": 50.0,
+   "t": 1.5,
+   "code": "TI"
+  },
+  {
+   "label": "RFB170 - 1.6mm",
+   "type": "RFB170",
+   "H": 170.0,
+   "W": 50.0,
+   "t": 1.6,
+   "code": "LI"
+  },
+  {
+   "label": "RFB170 - 1.8mm",
+   "type": "RFB170",
+   "H": 170.0,
+   "W": 50.0,
+   "t": 1.8,
+   "code": "MI"
+  },
+  {
+   "label": "RFB170 - 2mm",
+   "type": "RFB170",
+   "H": 170.0,
+   "W": 50.0,
+   "t": 2.0,
+   "code": "HI"
   }
  ],
  "CONNECTOR_DATA": [
   {
    "label": "3 Lip Connector",
-   "type": "3 Lip Connectors",
+   "type": "3 lip Connectors",
    "lips": 3,
-   "H": 190,
-   "D": 63,
-   "W": 41,
-   "t": 4,
+   "H": 190.0,
+   "D": 63.0,
+   "W": 41.0,
+   "t": 4.0,
    "code": "3L"
   },
   {
    "label": "4 Lip Connector",
-   "type": "4 Lip Connectors",
+   "type": "4 lip Connectors",
    "lips": 4,
-   "H": 190,
-   "D": 63,
-   "W": 41,
-   "t": 4,
+   "H": 190.0,
+   "D": 63.0,
+   "W": 41.0,
+   "t": 4.0,
    "code": "4L"
   },
   {
    "label": "5 Lip Connector",
-   "type": "5 Lip Connectors",
+   "type": "5 lip Connectors",
    "lips": 5,
-   "H": 238,
-   "D": 63,
-   "W": 41,
-   "t": 4,
+   "H": 238.0,
+   "D": 63.0,
+   "W": 41.0,
+   "t": 4.0,
    "code": "5L"
   }
  ],
@@ -649,5 +1194,6 @@
     }
    ]
   }
- ]
+ ],
+ "CATALOG_VERSION": 2
 }

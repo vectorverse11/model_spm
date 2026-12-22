@@ -62,7 +62,7 @@ export default function Auth({ onLoggedIn, onSettings }) {
           <form onSubmit={submit} style={{ background: COLORS.panel, border: `1px solid ${COLORS.border}`,
                                            padding: "22px 24px", display: "grid", gap: 14 }}>
             <div>
-              <Eyebrow>VMTM · Virtual Material Testing Machine</Eyebrow>
+              <Eyebrow>VMTM</Eyebrow>
               <div style={{ fontSize: 20, fontWeight: 800, marginTop: 4 }}>{titles[mode]}</div>
             </div>
 

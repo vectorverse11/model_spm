@@ -11,6 +11,7 @@ RUN pip install --no-cache-dir -r /app/server/requirements.txt
 
 # Calculation engines (repository root) + server package, in the same layout as the repository.
 COPY VERSION cbfem.py stub.py fsm.py k_factor.py stub_report.py beam_report.py /app/
+COPY assets/logo_7frames.png /app/assets/logo_7frames.png
 COPY server/vmtm /app/server/vmtm
 
 RUN useradd --system --uid 10001 vmtm && python -c "import matplotlib.pyplot"

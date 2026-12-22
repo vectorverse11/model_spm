@@ -2,10 +2,8 @@ import React from "react";
 import { Alert, COLORS, Calc, Field, Panel, SectionHead, Select, fontMono, grid } from "../ui.jsx";
 import { f, g, pos } from "../fmt.js";
 
-/* Beam Stiffness Test (CBFEM) — loading inputs, as on the Streamlit page. */
-export const E = 210000;
-export const NU = 0.3;
-export const G = E / (2 * (1 + NU));
+/* Beam Stiffness Test (CBFEM) — loading inputs, as on the Streamlit page.
+   E, ν and G = E / [2(1 + ν)] come from Material Setup (or the saved test). */
 const LOAD_ARM = 400, BEAM_LENGTH = 500;
 
 export const BEAM_LABELS = {
@@ -41,7 +39,8 @@ function KLine({ name, working, value }) {
   return <Calc>{name} = {working} = <b>{f(value, 2)} N/mm</b></Calc>;
 }
 
-export default function BeamForm({ d, set, beamConfig, catalog, missing }) {
+export default function BeamForm({ d, set, beamConfig, catalog, missing, mat }) {
+  const E = mat.E, NU = mat.nu, G = E / (2 * (1 + NU));
   const F = (k, extra = {}) => (
     <Field label={BEAM_LABELS[k]} value={d[k]} onChange={(v) => set(k, v)} missing={missing.includes(BEAM_LABELS[k])} {...extra} />
   );
@@ -62,7 +61,7 @@ export default function BeamForm({ d, set, beamConfig, catalog, missing }) {
   return (
     <>
       <Panel>
-        <SectionHead>Material — IS 2062 : 2011</SectionHead>
+        <SectionHead>Material — {mat.type}{beamConfig?.code_name ? ` · ${beamConfig.code_name}` : " · IS 2062 : 2011"}</SectionHead>
         <div style={grid(150)}>
           <Field label="Grade designation">
             <input readOnly value={beamConfig?.grade || "—"} style={{ padding: "7px 9px", border: `1px solid ${COLORS.border}`,
@@ -79,7 +78,7 @@ export default function BeamForm({ d, set, beamConfig, catalog, missing }) {
           </Field>
         </div>
         <div style={{ fontSize: 11.5, color: COLORS.inkMuted, marginTop: 8 }}>
-          Fixed values (steel): E = {f(E, 0)} N/mm² · G = {f(G, 0)} N/mm² · ν = {NU}
+          Material constants (Material Setup): E = {f(E, 0)} N/mm² · G = E / [2(1+ν)] = {f(G, 0)} N/mm² · ν = {NU}
         </div>
       </Panel>
 
