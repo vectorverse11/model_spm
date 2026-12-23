@@ -29,6 +29,13 @@ version, time and author.
 Set-up, requirements (database, SMTP mailbox for the OTP, secrets), backups and versioning:
 **[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)**.
 
+### Quick start on one Windows PC
+Install Python and Node.js (LTS) once, then double-click **`start_vmtm.bat`** in this folder.
+The first run creates `.venv`, installs the packages and builds the screens (a few minutes);
+later runs take a few seconds. VMTM opens in the web browser at http://localhost:8000 — keep
+the black window open while you use it and close it to stop. The data is kept in `vmtm_dev.db`
+in this folder: copy that file when you move to a newer download to keep logins and tests.
+
 ## Install / Run
 Requires Python 3.10 or newer.
 ```bash
