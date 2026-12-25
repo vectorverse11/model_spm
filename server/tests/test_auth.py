@@ -8,23 +8,35 @@ def test_health(client):
     assert r.json()["status"] == "ok" and r.json()["version"] == config.APP_VERSION
 
 
-def test_signup_rules(client, auth):
-    bad = client.post("/auth/signup", json={"full_name": "X", "email": "x@gmail.com",
-                                            "password": "Strong123"})
-    assert bad.status_code == 422 and "@7frames.co.in" in bad.json()["detail"]
-    look_alike = client.post("/auth/signup", json={"full_name": "X",
-                                                   "email": "x@7frames.co.in.evil.com",
-                                                   "password": "Strong123"})
-    assert look_alike.status_code == 422
-    weak = client.post("/auth/signup", json={"full_name": "X", "email": "x@7frames.co.in",
-                                             "password": "short"})
-    assert weak.status_code == 422
-    no_digit = client.post("/auth/signup", json={"full_name": "X", "email": "x@7frames.co.in",
-                                                 "password": "lettersonly"})
-    assert no_digit.status_code == 422
-    dup = client.post("/auth/signup", json={"full_name": "A", "email": " A.Sharma@7FRAMES.co.in ",
-                                            "password": "Strong123"})
-    assert dup.status_code == 409
+def test_signup_closed_after_first_account(client, auth):
+    """Staff-only: the first account (the administrator) is the only one created by sign-up."""
+    assert client.get("/auth/setup").json()["needs_admin"] is False
+    r = client.post("/auth/signup", json={"full_name": "X", "email": "x@7frames.co.in",
+                                          "password": "Strong123"})
+    assert r.status_code == 403 and "administrator" in r.json()["detail"]
+    me = client.get("/auth/me", headers=auth).json()
+    assert me["is_admin"] is True and me["full_name"] == "A. Sharma"
+
+
+def test_login_lockout(client, auth):
+    email = "a.sharma@7frames.co.in"
+    for i in range(config.LOGIN_MAX_ATTEMPTS - 1):
+        assert client.post("/auth/login", json={"email": email, "password": "Wrong1234"}).status_code == 401
+    # a correct password before the limit clears the count
+    assert client.post("/auth/login", json={"email": email, "password": "Strong123"}).status_code == 200
+    for i in range(config.LOGIN_MAX_ATTEMPTS):
+        r = client.post("/auth/login", json={"email": email, "password": "Wrong1234"})
+    assert r.status_code == 429 and "locked" in r.json()["detail"]
+    r = client.post("/auth/login", json={"email": email, "password": "Strong123"})
+    assert r.status_code == 429 and "Try again" in r.json()["detail"]      # right password still refused
+    # the lock ends after LOGIN_LOCK_MINUTES
+    from vmtm.db import SessionLocal
+    from vmtm.models import User
+    with SessionLocal() as db:
+        u = db.query(User).filter_by(email=email).one()
+        u.locked_until = u.locked_until - timedelta(minutes=config.LOGIN_LOCK_MINUTES + 1)
+        db.commit()
+    assert client.post("/auth/login", json={"email": email, "password": "Strong123"}).status_code == 200
 
 
 def test_login_and_me(client, auth):
@@ -48,14 +60,23 @@ def _expire_cooldown():
         db.commit()
 
 
-def test_forgot_and_reset(client, outbox):
-    client.post("/auth/signup", json={"full_name": "R. Rao", "email": "r.rao@7frames.co.in",
-                                      "password": "First1234"})
+def test_forgot_and_reset(client, outbox, auth, monkeypatch):
+    monkeypatch.setattr(config, "SMTP_HOST", "smtp.test")
+    r = client.post("/admin/users", json={"full_name": "R. Rao", "email": "r.rao@7frames.co.in"},
+                    headers=auth)
+    assert r.status_code == 200 and "code" not in r.json()            # sent by e-mail, not shown
+    to, invite, kind = outbox[-1]
+    assert (to, kind) == ("r.rao@7frames.co.in", "invite")
+    assert client.post("/auth/login", json={"email": to, "password": "First1234"}).status_code == 401
+    assert client.post("/auth/reset", json={"email": to, "otp": invite,
+                                            "new_password": "First1234"}).status_code == 200
+    outbox.clear()
+    _expire_cooldown()
     unknown = client.post("/auth/forgot", json={"email": "nobody@7frames.co.in"})
     known = client.post("/auth/forgot", json={"email": "r.rao@7frames.co.in"})
     assert unknown.status_code == known.status_code == 200
     assert unknown.json() == known.json()                       # does not reveal accounts
-    assert len(outbox) == 1 and outbox[-1][0] == "r.rao@7frames.co.in"
+    assert len(outbox) == 1 and outbox[-1][0] == "r.rao@7frames.co.in" and outbox[-1][2] == "reset"
     code = outbox[-1][1]
     assert len(code) == 6 and code.isdigit()
     assert client.post("/auth/forgot", json={"email": "r.rao@7frames.co.in"}).status_code == 429

@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { api, saveBlob } from "../api.js";
-import { Alert, BackLink, COLORS, Eyebrow, GhostButton, PrimaryButton, Spinner, TechFrame, fontMono } from "../ui.jsx";
+import { Alert, BackLink, COLORS, Eyebrow, GhostButton, PrimaryButton, Segmented, Spinner, TechFrame, fontMono,
+         useNarrow } from "../ui.jsx";
 import { TEST_CODES, TEST_NAMES } from "../constants.js";
 import BeamForm, { beamInputs } from "./BeamForm.jsx";
 import StubForm, { stubDefaults, stubInputs } from "./StubForm.jsx";
@@ -11,6 +12,9 @@ import { materialForInputs } from "../material.js";
 export default function Workbench({ catalog, refreshCatalog, test, setTest, material, beamConfig, draft, setDraft, onBack }) {
   const type = test.test_type;
   const isBeam = type === "beam";
+  // tablets in portrait (and small windows): inputs and results one at a time, switched by a toggle
+  const narrow = useNarrow();
+  const [pane, setPane] = useState("inputs");
 
   // inputs being edited; kept in the app so they survive going back to the configuration step
   const d = useMemo(() => {
@@ -54,8 +58,10 @@ export default function Workbench({ catalog, refreshCatalog, test, setTest, mate
     try {
       const r = await api.calc(type, inputs);
       setResult({ view: r.view, summary: r.summary, key: inputsKey });
+      if (!quiet) setPane("results");
     } catch (e) {
       if (!quiet || e.status !== 422) setError({ message: e.message, missing: e.missing });
+      if (!quiet) setPane("results");
     } finally {
       setBusy("");
     }
@@ -168,14 +174,26 @@ export default function Workbench({ catalog, refreshCatalog, test, setTest, mate
         </div>
       </div>
 
-      {/* ---- split: inputs | results ---- */}
-      <div style={{ flex: 1, display: "grid", gridTemplateColumns: "minmax(420px, 44%) 1fr", minHeight: 0 }}>
-        <div className="vmtm-scroll" style={{ overflow: "auto", padding: "18px 18px 40px 22px", borderRight: `1px solid ${COLORS.border}` }}>
+      {narrow && (
+        <div style={{ padding: "10px 16px", borderBottom: `1px solid ${COLORS.border}`, background: COLORS.panel,
+                      display: "flex", justifyContent: "center" }}>
+          <Segmented value={pane} onChange={setPane}
+                     options={[{ value: "inputs", label: "Inputs" },
+                               { value: "results", label: result ? (stale ? "Results (out of date)" : "Results") : "Results" }]} />
+        </div>
+      )}
+
+      {/* ---- split: inputs | results (one at a time on narrow screens) ---- */}
+      <div style={{ flex: 1, display: "grid", gridTemplateColumns: narrow ? "1fr" : "minmax(420px, 44%) 1fr", minHeight: 0 }}>
+        <div className="vmtm-scroll" style={{ overflow: "auto", padding: narrow ? "16px 16px 40px" : "18px 18px 40px 22px",
+                                              borderRight: narrow ? "none" : `1px solid ${COLORS.border}`,
+                                              display: narrow && pane !== "inputs" ? "none" : "block" }}>
           {isBeam ? <BeamForm d={d} set={set} beamConfig={beamConfig} catalog={catalog} missing={missing} mat={mat} />
                   : <StubForm mode={type} d={d} set={set} catalog={catalog} missing={missing} mat={mat} />}
         </div>
 
-        <div className="vmtm-scroll" style={{ overflow: "auto", padding: "18px 24px 40px" }}>
+        <div className="vmtm-scroll" style={{ overflow: "auto", padding: narrow ? "16px 16px 40px" : "18px 24px 40px",
+                                              display: narrow && pane !== "results" ? "none" : "block" }}>
           {error && <Alert style={{ marginBottom: 14 }}>{error.message}</Alert>}
           {stale && (
             <Alert kind="info" style={{ marginBottom: 14 }}>
@@ -190,7 +208,7 @@ export default function Workbench({ catalog, refreshCatalog, test, setTest, mate
           )}
           {!result && !error && (
             <div style={{ color: COLORS.inkMuted, fontSize: 13.5, paddingTop: 40, textAlign: "center", lineHeight: 1.7 }}>
-              Enter the inputs on the left and press <b>Run</b>.<br />Results, graphs and the step-by-step working appear here.
+              Enter the inputs{narrow ? "" : " on the left"} and press <b>Run</b>.<br />Results, graphs and the step-by-step working appear here.
               {lastRev && <><br />Last saved: revision {lastRev.revision} ({lastRev.summary?.headline}).</>}
             </div>
           )}
@@ -232,7 +250,7 @@ function Provenance({ prov }) {
         <Eyebrow>{prov.kind === "external" ? "External Report (for Client)" : "Internal Report"} {prov.report_no} downloaded · {prov.filename}</Eyebrow>
         <ul style={{ margin: "8px 0 0", paddingLeft: 18, fontSize: 12.5, lineHeight: 1.65, color: COLORS.ink }}>
           <li>Every PDF carries a footer like: <span style={{ fontFamily: fontMono, color: COLORS.accent }}>{prov.footer}</span></li>
-          <li>The saved project (all inputs) and the exact software version are stored on the NAS.</li>
+          <li>The saved project (all inputs) and the exact software version are stored on the VMTM server.</li>
           <li>
             Two years later you can open project <b>{prov.project_no}</b>, run it on <b>v{prov.software_version}</b>, and get
             exactly <b>{headline}</b> again … because old versions are kept.

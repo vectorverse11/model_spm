@@ -11,6 +11,7 @@ Database tables.
     counters                        running numbers for project and report IDs
 """
 from datetime import datetime, timezone
+from typing import Optional
 
 from sqlalchemy import (JSON, Boolean, DateTime, Float, ForeignKey, Integer, LargeBinary,
                         String, Text, UniqueConstraint)
@@ -30,6 +31,9 @@ class User(Base):
     full_name: Mapped[str] = mapped_column(String(120))
     password_hash: Mapped[str] = mapped_column(String(100))
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    is_admin: Mapped[bool] = mapped_column(Boolean, default=False)       # may add / disable staff
+    failed_logins: Mapped[int] = mapped_column(Integer, default=0)       # wrong passwords in a row
+    locked_until: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 

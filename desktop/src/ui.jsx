@@ -136,7 +136,6 @@ export function GhostButton({ children, onClick, small, disabled, type = "button
       onClick={onClick}
       disabled={disabled}
       style={{
-        ...style,
         fontFamily: fontSans,
         fontSize: small ? 12 : 13,
         fontWeight: 500,
@@ -146,6 +145,7 @@ export function GhostButton({ children, onClick, small, disabled, type = "button
         border: `1px solid ${COLORS.border}`,
         borderRadius: 2,
         cursor: "pointer",
+        ...style,
       }}
     >
       {children}
@@ -458,6 +458,14 @@ export const GLOBAL_CSS = `
   html, body, #root { height: 100%; margin: 0; }
   body { background: ${COLORS.bg}; font-family: ${fontSans}; color: ${COLORS.ink}; }
   * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  button, a, select, label { -webkit-tap-highlight-color: rgba(0,0,0,0.06); }
+  /* tablets and phones: 16 px text in fields so iPad/iPhone Safari does not zoom in on every tap,
+     and slightly taller controls for fingers */
+  @media (pointer: coarse) {
+    input, select, textarea { font-size: 16px !important; min-height: 40px; }
+    button { min-height: 36px; }
+  }
   .vmtm-btn-primary { transition: filter 0.12s ease, transform 0.08s ease; }
   .vmtm-btn-primary:not(:disabled):hover { filter: brightness(1.12); }
   .vmtm-btn-primary:not(:disabled):active { transform: scale(0.97); }
@@ -555,7 +563,8 @@ export function Spinner({ size = 14 }) {
 }
 
 /* Compact form field used in the test input panels. */
-export function Field({ label, value, onChange, hint, type = "number", step = "any", missing, children, unit }) {
+export function Field({ label, value, onChange, hint, type = "number", step = "any", missing, children, unit,
+                        autoComplete, inputMode }) {
   return (
     <label style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}>
       <span style={{ fontFamily: fontMono, fontSize: 11, color: COLORS.inkMuted, lineHeight: 1.4 }}>
@@ -568,6 +577,11 @@ export function Field({ label, value, onChange, hint, type = "number", step = "a
             step={step}
             value={value ?? ""}
             placeholder={type === "number" ? "0.0" : "Enter value"}
+            autoComplete={autoComplete}
+            inputMode={inputMode || (type === "number" ? "decimal" : undefined)}
+            autoCapitalize={type === "number" || inputMode === "email" ? "off" : undefined}
+            autoCorrect={inputMode === "email" ? "off" : undefined}
+            spellCheck={inputMode === "email" ? false : undefined}
             onChange={(e) => onChange(e.target.value)}
             style={{ ...controlBase, maxWidth: "100%", padding: "7px 9px",
                      paddingRight: unit ? 46 : 9,
@@ -640,3 +654,17 @@ export function Calc({ children }) {
 export const grid = (min = 150, gap = 12) => ({
   display: "grid", gridTemplateColumns: `repeat(auto-fit, minmax(${min}px, 1fr))`, gap,
 });
+
+
+/* true below `px` wide (tablets in portrait, small windows); follows rotation and resizing */
+export function useNarrow(px = 1000) {
+  const q = `(max-width: ${px}px)`;
+  const [narrow, setNarrow] = React.useState(() => window.matchMedia(q).matches);
+  React.useEffect(() => {
+    const m = window.matchMedia(q);
+    const on = () => setNarrow(m.matches);
+    m.addEventListener("change", on);
+    return () => m.removeEventListener("change", on);
+  }, [q]);
+  return narrow;
+}

@@ -40,6 +40,11 @@ ALLOWED_EMAIL_DOMAIN = os.environ.get("ALLOWED_EMAIL_DOMAIN", "7frames.co.in").l
 OTP_MINUTES = int(os.environ.get("OTP_MINUTES", "10"))
 OTP_MAX_ATTEMPTS = int(os.environ.get("OTP_MAX_ATTEMPTS", "5"))
 OTP_RESEND_SECONDS = int(os.environ.get("OTP_RESEND_SECONDS", "60"))
+# Invitation code e-mailed when the administrator adds a staff member (sets the first password)
+INVITE_HOURS = int(os.environ.get("INVITE_HOURS", "72"))
+# Lock an account for LOGIN_LOCK_MINUTES after LOGIN_MAX_ATTEMPTS wrong passwords in a row
+LOGIN_MAX_ATTEMPTS = int(os.environ.get("LOGIN_MAX_ATTEMPTS", "5"))
+LOGIN_LOCK_MINUTES = int(os.environ.get("LOGIN_LOCK_MINUTES", "15"))
 
 # SMTP (company mailbox that sends the OTP e-mails)
 SMTP_HOST = os.environ.get("SMTP_HOST", "")
@@ -61,5 +66,6 @@ def check_production_settings() -> list:
     if len(JWT_SECRET) < 32:
         problems.append("JWT_SECRET is missing or shorter than 32 characters.")
     if not SMTP_HOST and not DEV_MAIL_ECHO:
-        problems.append("SMTP_HOST is not set — password-reset e-mails cannot be sent.")
+        problems.append("SMTP_HOST is not set — no e-mails are sent; the administrator gives staff "
+                        "their codes from the Staff page.")
     return problems

@@ -24,10 +24,10 @@ def client():
 
 @pytest.fixture(scope="session")
 def outbox():
-    """Captures OTP e-mails instead of sending them."""
+    """Captures the code e-mails (to, code, kind) instead of sending them."""
     from vmtm import mailer
     box = []
-    mailer.sender = lambda to, code: box.append((to, code))
+    mailer.sender = lambda to, code, kind="reset": box.append((to, code, kind))
     return box
 
 

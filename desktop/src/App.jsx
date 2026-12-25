@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { api, hasToken, setToken, setUnauthorizedHandler } from "./api.js";
+import { IS_WEB, api, hasToken, setToken, setUnauthorizedHandler } from "./api.js";
 import { COLORS, GLOBAL_CSS, fontMono, fontSans, pageBg } from "./ui.jsx";
 import Splash from "./pages/Splash.jsx";
 import Auth from "./pages/Auth.jsx";
@@ -9,6 +9,7 @@ import SelectTest from "./pages/SelectTest.jsx";
 import ClientStep from "./pages/ClientStep.jsx";
 import BeamConfig from "./pages/BeamConfig.jsx";
 import Workbench from "./pages/Workbench.jsx";
+import Staff from "./pages/Staff.jsx";
 import markUrl from "./assets/mark.png";
 import { initialMaterial } from "./material.js";
 
@@ -19,6 +20,7 @@ export default function App() {
   const [catalog, setCatalog] = useState(null);
   const [catalogError, setCatalogError] = useState("");
   const [showSettings, setShowSettings] = useState(false);
+  const [showStaff, setShowStaff] = useState(false);       // administrator's Staff page
 
   // flow state
   const [step, setStep] = useState("material");          // material | select-test | client | beam-config | workbench
@@ -52,6 +54,7 @@ export default function App() {
   function logout() {
     setToken(null);
     setUser(null);
+    setShowStaff(false);
     setStep("material");
     setTest(null);
     setPhase("auth");
@@ -77,19 +80,23 @@ export default function App() {
               onSettings={() => setShowSettings(true)} />
       ) : (
         <>
-          <header style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 22px",
+          <header style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 22px", flexWrap: "wrap",
                            background: COLORS.panel, borderBottom: `1px solid ${COLORS.border}`, flex: "0 0 auto" }}>
             <img src={markUrl} alt="" style={{ width: 28, height: 28 }} />
             <div style={{ fontWeight: 800, letterSpacing: "0.02em" }}>VMTM</div>
-            <Crumbs step={step} testType={testType} test={test} onGo={setStep} />
-            <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 14, fontSize: 12.5 }}>
+            {!showStaff && <Crumbs step={step} testType={testType} test={test} onGo={setStep} />}
+            <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 10, fontSize: 12.5, flexWrap: "wrap" }}>
               <span style={{ color: COLORS.inkMuted }}>{user?.full_name}</span>
-              <HeaderLink onClick={() => setShowSettings(true)}>Settings</HeaderLink>
+              {user?.is_admin && (
+                <HeaderLink active={showStaff} onClick={() => setShowStaff((v) => !v)}>Staff</HeaderLink>
+              )}
+              {!IS_WEB && <HeaderLink onClick={() => setShowSettings(true)}>Settings</HeaderLink>}
               <HeaderLink onClick={logout}>Log out</HeaderLink>
             </div>
           </header>
-          <main className="vmtm-scroll" style={{ flex: "1 1 auto", overflow: step === "workbench" ? "hidden" : "auto",
-                                                 padding: step === "workbench" ? 0 : "36px 24px" }}>
+          <main className="vmtm-scroll" style={{ flex: "1 1 auto", overflow: step === "workbench" && !showStaff ? "hidden" : "auto",
+                                                 padding: step === "workbench" && !showStaff ? 0 : "36px 24px" }}>
+            {showStaff ? <Staff me={user} onBack={() => setShowStaff(false)} /> : <>
             {catalogError && <div style={{ color: COLORS.warnText, padding: 20 }}>{catalogError}</div>}
             {!catalog && !catalogError && <div style={{ padding: 30, color: COLORS.inkMuted }}>Loading…</div>}
             {catalog && step === "material" && (
@@ -114,6 +121,7 @@ export default function App() {
                          draft={draft} setDraft={setDraft}
                          onBack={() => setStep(test.test_type === "beam" ? "beam-config" : "client")} />
             )}
+            </>}
           </main>
         </>
       )}
@@ -122,10 +130,11 @@ export default function App() {
   );
 }
 
-function HeaderLink({ children, onClick }) {
+function HeaderLink({ children, onClick, active }) {
   return (
     <button onClick={onClick} className="vmtm-btn-ghost"
-            style={{ fontFamily: fontSans, fontSize: 12, background: "none", border: `1px solid ${COLORS.border}`,
+            style={{ fontFamily: fontSans, fontSize: 12, background: active ? COLORS.accentSoft : "none",
+                     border: `1px solid ${active ? COLORS.accent : COLORS.border}`,
                      borderRadius: 2, padding: "4px 10px", cursor: "pointer", color: COLORS.ink }}>
       {children}
     </button>
@@ -138,7 +147,7 @@ function Crumbs({ step, testType, test, onGo }) {
   if (test?.test_type === "beam") items.push(["beam-config", "Configuration"]);
   if (test) items.push(["workbench", test.test_type === "beam" ? "Loading" : "Run"]);
   return (
-    <nav style={{ display: "flex", gap: 6, marginLeft: 18, fontFamily: fontMono, fontSize: 11 }}>
+    <nav style={{ display: "flex", gap: 6, marginLeft: 18, fontFamily: fontMono, fontSize: 11, flexWrap: "wrap" }}>
       {items.map(([id, label], i) => (
         <span key={id} style={{ display: "flex", gap: 6, alignItems: "center" }}>
           {i > 0 && <span style={{ color: COLORS.border }}>/</span>}
