@@ -1,4 +1,5 @@
-# VMTM on the Synology NAS (Container Manager → Project, or `docker compose up -d`).
+# VMTM web app on the Synology NAS (Container Manager → Project, or `docker compose up -d`).
+# Staff open it in a browser (Windows PCs, iPads, Android tablets) over the Tailscale VPN.
 #
 #   1. Unzip the repository to /volume1/docker/vmtm/app on the NAS
 #      (so this file is /volume1/docker/vmtm/app/deploy/docker-compose.yml).
@@ -42,7 +43,8 @@ services:
       DATABASE_URL: postgresql+psycopg://vmtm:${POSTGRES_PASSWORD}@db:5432/vmtm
       JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
       ALLOWED_EMAIL_DOMAIN: ${ALLOWED_EMAIL_DOMAIN:-7frames.co.in}
-      SMTP_HOST: ${SMTP_HOST:?set SMTP_HOST in .env}
+      # optional: without it, the administrator hands new staff their code in person
+      SMTP_HOST: ${SMTP_HOST:-}
       SMTP_PORT: ${SMTP_PORT:-587}
       SMTP_SECURITY: ${SMTP_SECURITY:-starttls}
       SMTP_USER: ${SMTP_USER}
@@ -50,4 +52,5 @@ services:
       SMTP_FROM: ${SMTP_FROM}
       APP_TIMEZONE: Asia/Kolkata
     ports:
+      # reached through Tailscale (and the office network); never forward this port on the router
       - "${VMTM_PORT:-8000}:8000"

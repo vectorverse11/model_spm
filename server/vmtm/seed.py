@@ -110,6 +110,21 @@ def _migrate():
         if "code" not in cols:
             with engine.begin() as conn:
                 conn.execute(text("ALTER TABLE steel_grades ADD COLUMN code VARCHAR(10) DEFAULT 'IS'"))
+    if "users" in insp.get_table_names():
+        cols = {c["name"] for c in insp.get_columns("users")}
+        ts = "TIMESTAMP WITH TIME ZONE" if engine.dialect.name == "postgresql" else "TIMESTAMP"
+        add = [("is_admin", "BOOLEAN DEFAULT FALSE"), ("failed_logins", "INTEGER DEFAULT 0"),
+               ("locked_until", f"{ts} NULL")]
+        new = [(n, t) for n, t in add if n not in cols]
+        if new:
+            with engine.begin() as conn:
+                for n, t in new:
+                    conn.execute(text(f"ALTER TABLE users ADD COLUMN {n} {t}"))
+                if "is_admin" in dict(new):
+                    # staff-only accounts: the first account of an existing database becomes the
+                    # administrator, who then adds and disables the other staff
+                    conn.execute(text("UPDATE users SET is_admin = TRUE WHERE id = "
+                                      "(SELECT MIN(id) FROM users)"))
 
 
 def init_db(seed_if_empty: bool = True):

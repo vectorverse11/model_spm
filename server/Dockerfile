@@ -1,6 +1,20 @@
-# VMTM server image. Build from the repository root:
+# VMTM web app image: the screens (React, built in the first stage) + the server (FastAPI).
+# Build from the repository root:
 #   docker build -f server/Dockerfile -t vmtm-server:$(cat VERSION) .
 # Works on the Synology DS223 (linux/arm64) and on x86-64.
+
+# ---- 1. build the screens (desktop/ -> dist/) ----
+FROM node:22-alpine AS ui
+WORKDIR /ui
+COPY desktop/package.json desktop/package-lock.json ./
+# --ignore-scripts: the web app does not need the Electron download
+RUN npm ci --ignore-scripts --no-audit --no-fund
+COPY desktop/index.html desktop/vite.config.js ./
+COPY desktop/public ./public
+COPY desktop/src ./src
+RUN npm run build
+
+# ---- 2. server ----
 FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 MPLBACKEND=Agg MPLCONFIGDIR=/tmp/mpl
@@ -13,6 +27,8 @@ RUN pip install --no-cache-dir -r /app/server/requirements.txt
 COPY VERSION cbfem.py stub.py fsm.py k_factor.py stub_report.py beam_report.py /app/
 COPY assets/logo_7frames.png /app/assets/logo_7frames.png
 COPY server/vmtm /app/server/vmtm
+# the screens, served by the server at /
+COPY --from=ui /ui/dist /app/desktop/dist
 
 RUN useradd --system --uid 10001 vmtm && python -c "import matplotlib.pyplot"
 USER vmtm

@@ -1,10 +1,16 @@
-/* Talks to the VMTM server on the NAS. The address is set once in Settings
-   (stored by the desktop app; in a browser, in localStorage). */
+/* Talks to the VMTM server.
+   Web app (the normal case): the screens are served by the VMTM server itself, so every request
+   goes to the same address the page was opened from (works on PCs, iPads and Android tablets).
+   Desktop app (Electron) and the development server: the address is set in Settings. */
 
 const DEFAULT_SERVER = "http://localhost:8000";
 let token = sessionStorage.getItem("vmtm.token") || null;
 
+/* true when the page was opened from the VMTM server in a browser */
+export const IS_WEB = !window.vmtm && /^https?:$/.test(window.location.protocol) && !import.meta.env.DEV;
+
 export function getServer() {
+  if (IS_WEB) return window.location.origin;
   if (window.vmtm?.getServer) return window.vmtm.getServer() || DEFAULT_SERVER;
   try { return localStorage.getItem("vmtm.server") || DEFAULT_SERVER; } catch { return DEFAULT_SERVER; }
 }
@@ -46,7 +52,9 @@ async function request(method, path, body, { raw } = {}) {
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
   } catch {
-    throw new ApiError(0, `Cannot reach the VMTM server at ${getServer()}. Check the office network, or the server address in Settings.`);
+    throw new ApiError(0, IS_WEB
+      ? "Cannot reach the VMTM server. Check that the VPN (Tailscale) is connected, then try again."
+      : `Cannot reach the VMTM server at ${getServer()}. Check the network, or the server address in Settings.`);
   }
   if (res.status === 401 && token) {
     setToken(null);
@@ -68,11 +76,17 @@ async function request(method, path, body, { raw } = {}) {
 
 export const api = {
   health: () => request("GET", "/health"),
+  setup: () => request("GET", "/auth/setup"),
   signup: (b) => request("POST", "/auth/signup", b),
   login: (b) => request("POST", "/auth/login", b),
   me: () => request("GET", "/auth/me"),
   forgot: (email) => request("POST", "/auth/forgot", { email }),
   reset: (b) => request("POST", "/auth/reset", b),
+  staff: () => request("GET", "/admin/users"),
+  addStaff: (b) => request("POST", "/admin/users", b),
+  updateStaff: (id, b) => request("PATCH", `/admin/users/${id}`, b),
+  inviteStaff: (id) => request("POST", `/admin/users/${id}/invite`),
+  unlockStaff: (id) => request("POST", `/admin/users/${id}/unlock`),
   catalog: () => request("GET", "/catalog"),
   removeSection: (kind, id) => request("DELETE", `/catalog/${kind}/${id}`),
   clients: (q = "", testType = "") =>

@@ -1,7 +1,11 @@
 **/__pycache__
 **/*.pyc
 .git
-desktop
+desktop/node_modules
+desktop/dist
+desktop/release
+desktop/electron
+desktop/build
 docs
 tests
 server/tests

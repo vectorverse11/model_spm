@@ -12,21 +12,25 @@ and the **secant stiffness S_j**, and generates the curves and CSV. It works for
 hook connector (3, 4 or 5 lips). The sections, component properties and max load are
 all entered by the user.
 
-## Windows application (VMTM) and NAS server
-The three tests are also available as a Windows desktop application for the office, with
-company logins (`@7frames.co.in`), password reset by e-mailed code, clients and saved tests in a
-database on the Synology NAS, and PDF reports that record the project, report number, software
-version, time and author.
+## VMTM web app (NAS + Tailscale VPN)
+The three tests are also available as the **VMTM web app**. It runs on the office Synology NAS, and staff
+open it in a browser on Windows PCs, iPads and Android tablets, in the office or outside it, over the
+Tailscale VPN. It has:
+- staff-only accounts managed by an administrator
+- password set-up and reset by 6-digit code
+- clients and saved test revisions in PostgreSQL
+- Internal and External PDF reports that record the project, report number, software version, time and
+  author
 
 | Folder | Purpose |
 |---|---|
-| `desktop/` | Windows app (Electron + React), following the VMTM design: splash, login, material set-up, test selection, client (new / existing), inputs and results side by side |
-| `server/` | Server (FastAPI) that runs the engines in this folder, stores users, clients, tests, revisions and reports (PostgreSQL), and sends the OTP e-mails |
+| `desktop/` | The screens (React): material set-up, test selection, client (new / existing), inputs and results, Staff page. Built into the server image; can also be packaged as a Windows app (Electron) |
+| `server/` | Server (FastAPI): serves the screens, runs the engines in this folder, stores staff, clients, tests, revisions and reports (PostgreSQL) |
 | `deploy/` | Docker Compose project for the NAS, settings template and nightly backup script |
 | `beam_report.py` | PDF report of the Beam Stiffness (CBFEM) test |
 | `VERSION` | Software version printed on every report |
 
-Set-up, requirements (database, SMTP mailbox for the OTP, secrets), backups and versioning:
+Step-by-step installation on the NAS, Tailscale, first administrator, staff, security and backups:
 **[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)**.
 
 ### Quick start on one Windows PC
