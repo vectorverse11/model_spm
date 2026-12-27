@@ -1,23 +1,22 @@
-# VMTM web app on the Synology NAS, reached over the Tailscale VPN
+# VMTM web app on the Synology NAS, reached over the Synology VPN Server (OpenVPN)
 
 VMTM is a **web application**. It runs on the office Synology NAS, and staff open it in a browser on:
 - Windows laptops and PCs (Edge or Chrome)
 - iPads (Safari)
 - Android tablets (Chrome)
 
-It works the same in the office and outside it. Outside the office, the **Tailscale** VPN app connects
-the device securely to the NAS. **No port is opened on the office router**, so the NAS stays invisible
-to the internet.
+In the office, staff open `http://<NAS-IP>:8000`. Outside the office, they connect the free
+**OpenVPN Connect** app to the NAS's own **Synology VPN Server** and open `http://10.8.0.1:8000`.
+Only the VPN port (**UDP 1194**) is forwarded on the office router; VMTM and DSM are never exposed to
+the internet. Everything used is free.
 
 ```
- Windows PC / iPad / Android tablet
-   browser ── Tailscale (encrypted VPN) ──▶ NAS: Tailscale Serve (HTTPS)
-                                                  │
-                                                  ▼
-                                    vmtm-server (web app + calculations + PDF reports)
-                                                  │
-                                                  ▼
-                                    vmtm-db (PostgreSQL: staff, clients, tests, reports)
+ In the office:   browser ──────── office LAN ───────────────▶ NAS :8000
+ Outside:         browser ── OpenVPN (encrypted, UDP 1194) ──▶ NAS VPN Server (10.8.0.1) ──▶ :8000
+                                                                     │
+                                       vmtm-server (web app + calculations + PDF reports)
+                                                                     │
+                                       vmtm-db (PostgreSQL: staff, clients, tests, reports)
 ```
 
 | Part | Technology | Where |
@@ -25,7 +24,7 @@ to the internet.
 | Screens | React (in `desktop/src`), built into the server image | served by the NAS |
 | Server | FastAPI (Python) + the calculation engines | NAS, Docker container `vmtm-server` |
 | Database | PostgreSQL 16 | NAS, Docker container `vmtm-db` |
-| VPN + HTTPS | Tailscale (Synology package) | NAS + every staff device |
+| VPN | Synology VPN Server (OpenVPN) + Synology DDNS | NAS; OpenVPN Connect on every staff device used outside the office |
 
 > **Never deployed anything before?** Follow **[NAS_SETUP_GUIDE.md](NAS_SETUP_GUIDE.md)** instead. It's the
 > same set-up, written click by click for first-timers. This page is the technical reference.
@@ -41,9 +40,9 @@ to the internet.
 
 | # | Item | Notes |
 |---|---|---|
-| 1 | **Synology NAS** with DSM 7.2 or later | Container Manager and Tailscale packages from Package Center |
+| 1 | **Synology NAS** with DSM 7.2 or later | Container Manager and VPN Server packages from Package Center |
 | 2 | **An administrator account on the NAS** | To install packages and use SSH |
-| 3 | **A Tailscale account** | Sign up at tailscale.com with the company Google or Microsoft account. The free plan covers a few users; above that, Tailscale charges per user — check tailscale.com/pricing first |
+| 3 | **A public IPv4 address** on the office internet connection (not CGNAT), and access to the router | To forward UDP 1194 to the NAS and reserve the NAS's LAN address |
 | 4 | **Two random secrets**: database password and `JWT_SECRET` | Generated in step 3.3; keep them in a password manager |
 | 5 | Optional: **a mailbox that can send e-mail (SMTP)**, e.g. `no-reply@7frames.co.in` | So codes for new staff and password resets are e-mailed. Without it, the administrator sees each code on the Staff page and gives it to the person |
 | 6 | **Off-site backup**: Hyper Backup to Synology C2 or a USB disk | Section 7 |
@@ -104,48 +103,31 @@ sudo docker compose logs -f server
 
 ---
 
-## 4. Tailscale: secure access from anywhere
+## 4. Access from outside the office: Synology VPN Server (OpenVPN)
 
-### 4.1 Put the NAS on Tailscale
-1. **Package Center → search "Tailscale" → Install → Open → Log in.** Sign in with the company
-   Tailscale account and approve the NAS.
-2. In the **Tailscale admin console** (login.tailscale.com):
-   - **Machines → the NAS → ⋯ → Disable key expiry.** Without this, the NAS drops off the VPN
-     after a few months.
-   - **DNS → enable MagicDNS** and **enable HTTPS Certificates**.
+Click-by-click version: [NAS_SETUP_GUIDE.md](NAS_SETUP_GUIDE.md), Parts 0 and 7–11.
 
-### 4.2 Give VMTM an HTTPS address
-Connect to the NAS by SSH, with PuTTY or Windows Terminal: `ssh <your-nas-admin>@<NAS-IP>`. Then run:
-```
-sudo tailscale serve --bg http://localhost:8000
-```
-If `tailscale` is not found, use the full path:
-```
-sudo /var/packages/Tailscale/target/bin/tailscale serve --bg http://localhost:8000
-```
-It prints the address, for example **`https://nas-name.tailxxxx.ts.net`**. That is the VMTM address
-for all staff, and it stays the same after restarts. If the command reports an unknown option, update
-the Tailscale package to the latest version (Package Center, or Tailscale's Synology instructions),
-then run it again.
+1. **Public IP:** the router's WAN IP must equal the address whatismyip.com shows. If not (CGNAT),
+   ask the internet provider for a public IP.
+2. **DDNS:** Control Panel → External Access → DDNS → Add → Synology, e.g. `7frames-vmtm.synology.me`.
+3. **Router:** DHCP reservation for the NAS; forward **UDP 1194 → NAS:1194**. Forward nothing else.
+4. **VPN Server** package → **OpenVPN**:
+   - enable; dynamic IP `10.8.0.1`; port 1194 UDP; AES-256-GCM (or AES-256-CBC); SHA512
+   - compression **off**; "Allow clients to access server's LAN" **off** (clients reach only the NAS)
+   - PPTP and L2TP/IPSec **off**
+5. **Export configuration** → in `VPNConfig.ovpn` replace `YOUR_SERVER_IP` in the `remote` line with
+   the DDNS name → distribute it (inside the company) as `VMTM-7FRAMES.ovpn`.
+6. **Per staff member who works outside:** a DSM user (e.g. `priya.vpn`) in group *users* with
+   **No access** to every shared folder and **Deny** on every application; then VPN Server →
+   **Privilege** → **OpenVPN** only.
+7. **Auto block:** Control Panel → Security → Protection → 10 attempts in 5 minutes, expire after 1 day.
+8. **Devices:** OpenVPN Connect (openvpn.net/client, App Store, Google Play) → Upload File → the
+   `.ovpn` → VPN user name and password. VMTM address with the VPN on: `http://10.8.0.1:8000`.
+   Add both addresses to the home screen (Safari: Share → Add to Home Screen; Chrome: ⋮ → Add to
+   Home screen / Install app; Edge: ⋯ → Apps → Install).
 
-To check it, run `sudo tailscale serve status`.
-
-### 4.3 Add each staff device
-1. **Admin console → Users → Invite users:** invite each staff member's company e-mail.
-2. On each device, install **Tailscale**:
-   - Windows: tailscale.com/download
-   - iPad: App Store
-   - Android: Google Play
-
-   Then sign in with the company account and leave Tailscale **connected**.
-3. Open the VMTM address (`https://nas-name.tailxxxx.ts.net`) in the browser.
-4. Make it one tap away:
-   - **iPad (Safari):** Share → **Add to Home Screen**
-   - **Android (Chrome):** ⋮ → **Add to Home screen / Install app**
-   - **Windows (Edge or Chrome):** ⋯ → **Apps → Install VMTM**, or bookmark it
-
-Staff use the same address in the office and outside it. If VMTM says it cannot reach the server,
-check that Tailscale is connected.
+If VMTM says it cannot reach the server: outside the office, connect the VPN; in the office, use the
+office address with the VPN off.
 
 ---
 
@@ -169,17 +151,19 @@ The **Staff** page also lets the administrator:
 | **Make admin / Remove admin** | VMTM always keeps at least one active administrator |
 | **Disable / Enable** | When someone leaves. They are logged out at once; their saved tests and reports keep their name |
 
-When someone leaves, also remove them from Tailscale: **admin console → Users → ⋯ → Remove**.
+When someone leaves, also disable their VPN account: **DSM → Control Panel → User & Group → the user → Edit → Disable this account**.
 
 ---
 
 ## 6. Security checklist
 
-- [ ] **No port forwarding** to the NAS on the office router (no 8000, 443, 5000 or 5001 from the internet).
-- [ ] **Control Panel → Security → Firewall:** allow port 8000 only from the office network.
-      Tailscale traffic arrives inside the NAS, so it is not affected.
+- [ ] The router forwards **only UDP 1194** to the NAS (never 8000, 443, 5000 or 5001).
+- [ ] QuickConnect and DSM's automatic router configuration (UPnP) are off.
+- [ ] VPN Server: PPTP and L2TP/IPSec off; OpenVPN privilege only for staff VPN accounts; auto block on.
+- [ ] Two-step sign-in (Secure SignIn) for NAS administrators. If enforced, enforce it for the
+      administrators group only, because OpenVPN Connect can't answer a two-step prompt.
+- [ ] DSM updates installed (the VPN is the one open door).
 - [ ] `JWT_SECRET` and `POSTGRES_PASSWORD` are long random strings, stored in a password manager.
-- [ ] Tailscale key expiry is disabled for the NAS, and only staff are in the tailnet.
 - [ ] SSH on the NAS switched off again when not needed.
 - [ ] Each staff device has a screen lock (PIN, Face ID or Windows Hello). Anyone holding an unlocked,
       connected device can open VMTM.

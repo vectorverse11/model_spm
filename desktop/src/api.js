@@ -53,7 +53,7 @@ async function request(method, path, body, { raw } = {}) {
     });
   } catch {
     throw new ApiError(0, IS_WEB
-      ? "Cannot reach the VMTM server. Check that the VPN (Tailscale) is connected, then try again."
+      ? "Cannot reach the VMTM server. Outside the office, switch on the VPN (OpenVPN Connect) and use the VPN address; in the office, use the office address. Then try again."
       : `Cannot reach the VMTM server at ${getServer()}. Check the network, or the server address in Settings.`);
   }
   if (res.status === 401 && token) {
