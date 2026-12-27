@@ -27,6 +27,9 @@ to the internet.
 | Database | PostgreSQL 16 | NAS, Docker container `vmtm-db` |
 | VPN + HTTPS | Tailscale (Synology package) | NAS + every staff device |
 
+> **Never deployed anything before?** Follow **[NAS_SETUP_GUIDE.md](NAS_SETUP_GUIDE.md)** instead. It's the
+> same set-up, written click by click for first-timers. This page is the technical reference.
+
 **Accounts are staff-only.** There is no open sign-up:
 - The first person creates the **administrator** account.
 - The administrator adds staff on the **Staff** page.
