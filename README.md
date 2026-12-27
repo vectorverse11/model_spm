@@ -31,7 +31,8 @@ Tailscale VPN. It has:
 | `VERSION` | Software version printed on every report |
 
 Step-by-step installation on the NAS, Tailscale, first administrator, staff, security and backups:
-**[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)**.
+**[docs/NAS_SETUP_GUIDE.md](docs/NAS_SETUP_GUIDE.md)** (click by click, for first-timers) and
+**[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)** (technical reference).
 
 ### Quick start on one Windows PC
 Install Python and Node.js (LTS) once, then double-click **`start_vmtm.bat`** in this folder.
