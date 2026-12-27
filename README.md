@@ -12,10 +12,10 @@ and the **secant stiffness S_j**, and generates the curves and CSV. It works for
 hook connector (3, 4 or 5 lips). The sections, component properties and max load are
 all entered by the user.
 
-## VMTM web app (NAS + Tailscale VPN)
+## VMTM web app (NAS + Synology VPN)
 The three tests are also available as the **VMTM web app**. It runs on the office Synology NAS, and staff
 open it in a browser on Windows PCs, iPads and Android tablets, in the office or outside it, over the
-Tailscale VPN. It has:
+NAS's own free VPN (Synology VPN Server with OpenVPN). It has:
 - staff-only accounts managed by an administrator
 - password set-up and reset by 6-digit code
 - clients and saved test revisions in PostgreSQL
@@ -30,7 +30,7 @@ Tailscale VPN. It has:
 | `beam_report.py` | PDF report of the Beam Stiffness (CBFEM) test |
 | `VERSION` | Software version printed on every report |
 
-Step-by-step installation on the NAS, Tailscale, first administrator, staff, security and backups:
+Step-by-step installation on the NAS, VPN, first administrator, staff, security and backups:
 **[docs/NAS_SETUP_GUIDE.md](docs/NAS_SETUP_GUIDE.md)** (click by click, for first-timers) and
 **[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)** (technical reference).
 

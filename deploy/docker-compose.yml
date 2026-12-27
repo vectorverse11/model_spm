@@ -1,5 +1,5 @@
 # VMTM web app on the Synology NAS (Container Manager → Project, or `docker compose up -d`).
-# Staff open it in a browser (Windows PCs, iPads, Android tablets) over the Tailscale VPN.
+# Staff open it in a browser (Windows PCs, iPads, Android tablets) (in the office directly, outside over the Synology VPN Server).
 #
 #   1. Unzip the repository to /volume1/docker/vmtm/app on the NAS
 #      (so this file is /volume1/docker/vmtm/app/deploy/docker-compose.yml).
@@ -52,5 +52,5 @@ services:
       SMTP_FROM: ${SMTP_FROM}
       APP_TIMEZONE: Asia/Kolkata
     ports:
-      # reached through Tailscale (and the office network); never forward this port on the router
+      # reached on the office network and through the NAS VPN; never forward this port on the router
       - "${VMTM_PORT:-8000}:8000"
