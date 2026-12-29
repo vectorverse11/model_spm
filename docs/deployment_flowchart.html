@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VMTM deployment — flowchart</title>
+<style>
+  :root {
+    --brand: #2F5A6B; --brand-soft: #e7eff2; --ink: #1d2a30; --muted: #5b6b73;
+    --line: #9fb3bc; --yes: #2e7d4f; --no: #b3412e; --warn-bg: #fff4e5; --warn: #9a5b00;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.45 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+         color: var(--ink); background: #f6f8f9; }
+  main { max-width: 980px; margin: 0 auto; padding: 28px 20px 48px; }
+  h1 { margin: 0 0 4px; font-size: 26px; color: var(--brand); }
+  .sub { margin: 0 0 20px; color: var(--muted); }
+  .legend { display: flex; flex-wrap: wrap; gap: 10px 18px; margin-bottom: 26px; font-size: 13px; color: var(--muted); }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .sw { width: 22px; height: 14px; border-radius: 3px; border: 2px solid var(--brand); background: #fff; }
+  .sw.dec { transform: rotate(45deg) scale(.7); border-color: var(--brand); background: var(--brand-soft); }
+  .sw.fix { border-color: var(--no); background: #fdf0ed; }
+  .sw.ok { border-color: var(--yes); background: #eaf6ef; }
+
+  .phase { border: 1px solid #d5e0e5; border-radius: 14px; background: #fff; padding: 18px 18px 8px; margin: 0 0 6px; }
+  .phase h2 { margin: 0 0 4px; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--brand); }
+  .phase .where { margin: 0 0 14px; font-size: 13px; color: var(--muted); }
+  .flow { display: flex; flex-direction: column; align-items: center; }
+
+  .step { width: min(560px, 100%); border: 2px solid var(--brand); border-radius: 10px; background: #fff; padding: 10px 14px; }
+  .step b.n { display: inline-block; min-width: 54px; margin-right: 8px; color: var(--brand); }
+  .step .what { font-weight: 600; }
+  .step small { display: block; color: var(--muted); margin-top: 2px; }
+  .step.start, .step.end { background: var(--brand); color: #fff; text-align: center; border-radius: 999px; font-weight: 600; }
+  .step.end small, .step.start small { color: #dbe8ed; }
+
+  .arrow { width: 2px; height: 22px; background: var(--line); position: relative; margin: 2px 0 6px; }
+  .arrow::after { content: ""; position: absolute; left: -5px; bottom: -6px; border: 6px solid transparent; border-top: 7px solid var(--line); border-bottom: 0; }
+  .arrow.between { height: 26px; margin: 0 auto 8px; }
+
+  .decision { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; width: 100%; }
+  .diamond { justify-self: center; width: 190px; height: 190px; display: grid; place-items: center; }
+  .diamond > div { width: 134px; height: 134px; transform: rotate(45deg); background: var(--brand-soft); border: 2px solid var(--brand); display: grid; place-items: center; }
+  .diamond > div > p { transform: rotate(-45deg); margin: 0; width: 120px; text-align: center; font-size: 12.5px; font-weight: 600; }
+  .branch { font-size: 13px; border-radius: 10px; padding: 8px 12px; }
+  .branch.no { border: 2px solid var(--no); background: #fdf0ed; justify-self: end; max-width: 300px; }
+  .branch.no::before { content: "NO →  "; font-weight: 700; color: var(--no); }
+  .branch.side { border: 2px dashed var(--yes); background: #eaf6ef; justify-self: start; max-width: 260px; }
+  .branch.side.end-side { justify-self: end; }
+  .yes { font-size: 12px; font-weight: 700; color: var(--yes); margin: 4px 0 6px; }
+
+  .loop { width: min(560px, 100%); border: 2px dashed var(--brand); border-radius: 12px; padding: 12px; position: relative; display: flex; flex-direction: column; align-items: center; }
+  .loop .tag { position: absolute; top: -11px; left: 14px; background: #fff; padding: 0 8px; font-size: 12px; font-weight: 700; color: var(--brand); }
+  .loop .back { margin-top: 6px; font-size: 12px; color: var(--brand); font-weight: 600; }
+
+  .addr { width: min(560px, 100%); display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 4px 0 8px; }
+  .addr div { border-radius: 8px; padding: 8px 10px; font-size: 13px; background: var(--brand-soft); }
+  .addr code { font-weight: 700; }
+  .note { width: min(560px, 100%); background: var(--warn-bg); color: var(--warn); border-radius: 8px; padding: 8px 12px; font-size: 13px; margin: 2px 0 8px; }
+  footer { margin-top: 22px; font-size: 12px; color: var(--muted); text-align: center; }
+
+  @media (max-width: 720px) {
+    .decision { grid-template-columns: 1fr; }
+    .branch.no, .branch.side { justify-self: center; max-width: 100%; }
+  }
+  @media print {
+    body { background: #fff; }
+    main { padding: 0; }
+    .phase { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>VMTM deployment — flowchart</h1>
+  <p class="sub">Synology NAS + free Synology VPN Server (OpenVPN). Part numbers match <b>docs/NAS_SETUP_GUIDE.md</b>.</p>
+
+  <div class="legend">
+    <span><i class="sw"></i> Step to do</span>
+    <span><i class="sw dec"></i> Check / decision</span>
+    <span><i class="sw fix"></i> If the check fails</span>
+    <span><i class="sw ok"></i> Can continue meanwhile</span>
+  </div>
+
+  <!-- PHASE A -->
+  <section class="phase">
+    <h2>A · Check the office internet</h2>
+    <p class="where">10 minutes · office PC + router page</p>
+    <div class="flow">
+      <div class="step start">Start</div>
+      <div class="arrow"></div>
+      <div class="step"><b class="n">Part 0</b><span class="what">Compare router's WAN IP with whatismyip.com</span></div>
+      <div class="arrow"></div>
+      <div class="decision">
+        <div class="branch no">Shared address (CGNAT). Ask the internet provider for a <b>public IP</b>. The VPN (Phase C) waits for it.</div>
+        <div class="diamond"><div><p>Same IP on both?</p></div></div>
+        <div class="branch side">Meanwhile, you can still do Phase B and use VMTM inside the office.</div>
+      </div>
+      <div class="yes">YES ↓</div>
+    </div>
+  </section>
+  <div class="arrow between"></div>
+
+  <!-- PHASE B -->
+  <section class="phase">
+    <h2>B · Put VMTM on the NAS</h2>
+    <p class="where">About 1 hour, mostly waiting · in the office · DSM in the browser</p>
+    <div class="flow">
+      <div class="step"><b class="n">Part 1</b><span class="what">Log in to DSM</span><small>Write down the NAS's IP address (e.g. 192.168.1.3) and MAC address</small></div>
+      <div class="arrow"></div>
+      <div class="step"><b class="n">Part 2</b><span class="what">Secure SignIn on the admin's phone</span><small>Two-step login for the NAS administrator · save the backup codes</small></div>
+      <div class="arrow"></div>
+      <div class="step"><b class="n">Part 3</b><span class="what">Install Container Manager</span><small>Check the docker folder is on /volume1</small></div>
+      <div class="arrow"></div>
+      <div class="step"><b class="n">Part 4</b><span class="what">Upload VMTM</span><small>docker/vmtm → pgdata, backups · upload main.zip → extract → rename to app</small></div>
+      <div class="arrow"></div>
+      <div class="step"><b class="n">Part 5</b><span class="what">Settings file and start</span><small>Two secrets → .env in Notepad → upload to app/deploy → Container Manager → Project → Create "vmtm"</small></div>
+      <div class="arrow"></div>
+      <div class="decision">
+        <div class="branch no">Container Manager → vmtm-server-1 → Log. Check .env is in <b>deploy</b> and named exactly <b>.env</b>.</div>
+        <div class="diamond"><div><p>VMTM opens at 192.168.1.3:8000?</p></div></div>
+        <div></div>
+      </div>
+      <div class="yes">YES ↓</div>
+      <div class="step"><b class="n">Part 6</b><span class="what">Create the VMTM administrator (you)</span><small>Only once · then sign-up is closed · add a 2nd admin later</small></div>
+      <div class="arrow"></div>
+      <div class="note">From here VMTM already works <b>inside the office</b>.</div>
+    </div>
+  </section>
+  <div class="arrow between"></div>
+
+  <!-- PHASE C -->
+  <section class="phase">
+    <h2>C · Access from outside the office (VPN)</h2>
+    <p class="where">About 45 minutes · DSM + router · needs the public IP from Phase A</p>
+    <div class="flow">
+      <div class="step"><b class="n">Part 7</b><span class="what">Free Synology DDNS name</span><small>e.g. 7frames-vmtm.synology.me · status "Normal"</small></div>
+      <div class="arrow"></div>
+      <div class="step"><b class="n">Part 8</b><span class="what">Router</span><small>Reserve 192.168.1.3 for the NAS · forward <b>only UDP 1194</b> → NAS · nothing else</small></div>
+      <div class="arrow"></div>
+      <div class="step"><b class="n">Part 9</b><span class="what">VPN Server on the NAS</span><small>OpenVPN on (10.8.0.1, UDP 1194) · PPTP/L2TP off · export → edit "remote" line → VMTM-7FRAMES.ovpn · auto block on</small></div>
+    </div>
+  </section>
+  <div class="arrow between"></div>
+
+  <!-- PHASE D -->
+  <section class="phase">
+    <h2>D · People and devices</h2>
+    <p class="where">About 5–10 minutes per person · repeat for everyone</p>
+    <div class="flow">
+      <div class="loop">
+        <span class="tag">For each staff member</span>
+        <div class="step"><b class="n">Part 10.1</b><span class="what">VMTM → Staff → Add a staff member</span><small>Note the 6-digit code (valid 72 hours)</small></div>
+        <div class="arrow"></div>
+        <div class="decision">
+          <div class="branch side end-side">NO → skip the VPN account. Office use only.</div>
+          <div class="diamond"><div><p>Works outside the office?</p></div></div>
+          <div></div>
+        </div>
+        <div class="yes">YES ↓</div>
+        <div class="step"><b class="n">Part 10.2</b><span class="what">DSM: create a VPN user (e.g. priya.vpn)</span><small>No folder access · Deny all apps · VPN Server → Privilege → OpenVPN only</small></div>
+        <div class="arrow"></div>
+        <div class="step"><b class="n">Part 10.3</b><span class="what">Hand over in person</span><small>VMTM code · VPN user + password · the .ovpn file (company e-mail / USB)</small></div>
+        <div class="arrow"></div>
+        <div class="step"><b class="n">Part 11</b><span class="what">Set up their devices</span><small>Set VMTM password with the code · OpenVPN Connect (Windows / iPad / Android) · home-screen shortcuts</small></div>
+        <div class="arrow"></div>
+        <div class="decision">
+          <div class="branch no">See the troubleshooting table at the end of the guide.</div>
+          <div class="diamond"><div><p>Mobile-data test: VPN on, 10.8.0.1:8000 opens?</p></div></div>
+          <div></div>
+        </div>
+        <div class="back">↺ YES → next person</div>
+      </div>
+      <div class="arrow"></div>
+      <div class="addr">
+        <div>In the office · VPN <b>off</b><br><code>http://192.168.1.3:8000</code></div>
+        <div>Anywhere else · VPN <b>on</b><br><code>http://10.8.0.1:8000</code></div>
+      </div>
+    </div>
+  </section>
+  <div class="arrow between"></div>
+
+  <!-- PHASE E -->
+  <section class="phase">
+    <h2>E · Protect the data, then go live</h2>
+    <p class="where">About 30 minutes · before entering real client data</p>
+    <div class="flow">
+      <div class="step"><b class="n">Part 12</b><span class="what">Backups</span><small>Nightly backup task 01:30 · Hyper Backup (encrypted) to C2 or a USB disk kept elsewhere · UPS</small></div>
+      <div class="arrow"></div>
+      <div class="step"><b class="n">Part 13</b><span class="what">Security checklist</span><small>Only UDP 1194 forwarded · QuickConnect off · built-in admin disabled · DSM updates · passwords in a password manager</small></div>
+      <div class="arrow"></div>
+      <div class="step end">VMTM is live<small>All staff can use it on PCs, iPads and Android tablets</small></div>
+      <div class="arrow"></div>
+      <div class="step"><b class="n">Part 14</b><span class="what">Administrator's handbook (ongoing)</span><small>Forgotten passwords · locked accounts · leavers (disable VMTM + VPN) · lost devices · monthly checks · updates</small></div>
+    </div>
+  </section>
+
+  <footer>VMTM · 7 FRAMES Structural Consultants · deployment overview</footer>
+</main>
+</body>
+</html>

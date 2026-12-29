@@ -14,6 +14,8 @@ you know it worked before you move on.
   the NAS's management pages are never opened to the internet.
 - Nothing costs money beyond what you already have.
 
+**Overview:** the whole process on one page is in **[deployment_flowchart.html](deployment_flowchart.html)** (open it in a browser, or print it).
+
 **Time needed:** about 2–3 hours the first time, most of it waiting for things to install.
 
 **Before you start, have ready:**
